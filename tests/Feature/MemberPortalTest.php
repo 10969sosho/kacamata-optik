@@ -25,6 +25,7 @@ class MemberPortalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.legacy_sales' => true]);
 
         $this->member = User::create([
             'name' => 'Budi', 'phone' => '081298765432', 'password' => 'password',

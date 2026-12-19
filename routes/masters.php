@@ -1,0 +1,16 @@
+<?php
+
+use App\Http\Controllers\MasterController;
+use Illuminate\Support\Facades\Route;
+
+foreach (['outlets', 'sales', 'refractionists', 'products'] as $section) {
+    Route::prefix($section)->name($section.'.')->middleware('auth')->group(function () use ($section): void {
+        Route::get('/', [MasterController::class, 'index'])->middleware($section === 'products' ? 'role:admin,staff' : 'role:admin')->name('index');
+        Route::middleware('role:admin')->group(function (): void {
+            Route::get('/create', [MasterController::class, 'form'])->name('create');
+            Route::get('/{id}/edit', [MasterController::class, 'form'])->whereNumber('id')->name('edit');
+            Route::post('/', [MasterController::class, 'save'])->name('store');
+            Route::put('/{id}', [MasterController::class, 'save'])->whereNumber('id')->name('update');
+        });
+    });
+}

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') · {{ config('app.name', 'Optik ERP') }}</title>
+    <title>@yield('title', 'Dashboard') · {{ config('app.name', 'Eye See You') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -34,9 +34,9 @@
     <aside class="fixed inset-y-0 left-0 z-40 w-64 border-r border-slate-200 bg-white text-slate-600 transition-transform duration-200 lg:translate-x-0"
            :class="drawer ? 'translate-x-0' : '-translate-x-full'">
         <div class="flex h-16 items-center gap-3 border-b border-slate-200 px-6">
-            <img src="{{ asset('images/logo.jpg') }}" alt="Optik ERP" class="h-9 w-9 shrink-0 rounded-xl">
+            <img src="{{ asset('images/logo.jpg') }}" alt="Eye See You" class="h-9 w-9 shrink-0 rounded-xl">
             <div>
-                <p class="text-sm font-extrabold tracking-wide text-slate-900">OPTIK ERP</p>
+                <p class="text-sm font-extrabold tracking-wide text-slate-900">EYE SEE YOU</p>
                 <p class="text-[11px] text-slate-500">Management Suite</p>
             </div>
         </div>
@@ -60,16 +60,29 @@
             {!! $group('Utama') !!}
             @if (! auth()->user()->isCustomer())
                 {!! $item('dashboard', 'layout-dashboard', 'Dashboard') !!}
-                {!! $item('transactions.index', 'receipt-text', 'Transaksi') !!}
+                @if (config('app.legacy_sales'))
+                    {!! $item('transactions.index', 'receipt-text', 'Transaksi') !!}
+                @endif
                 {!! $item('customers.index', 'users', 'Customer') !!}
             @endif
 
-            @if ($isAdmin)
+            @if (! config('app.legacy_sales'))
+                {!! $item('anamnesis.index', 'clipboard-list', 'Anamnesis') !!}
                 {!! $group('Master') !!}
-                {!! $item('items.index', 'package', 'Master Item', ['frames.index', 'lenses.index', 'categories.index']) !!}
-                {!! $group('Lainnya') !!}
-                {!! $item('promotions.index', 'badge-percent', 'Promo') !!}
-                {!! $item('reports.index', 'bar-chart-3', 'Sales Report') !!}
+                {!! $item('products.index', 'package', 'Produk') !!}
+                @if ($isAdmin)
+                    {!! $item('refractionists.index', 'eye', 'Refractionist') !!}
+                    {!! $item('outlets.index', 'store', 'Outlet') !!}
+                    {!! $item('sales.index', 'user-round', 'Sales') !!}
+                @endif
+            @else
+                @if ($isAdmin)
+                    {!! $group('Master') !!}
+                    {!! $item('items.index', 'package', 'Master Item', ['frames.index', 'lenses.index', 'categories.index']) !!}
+                    {!! $group('Lainnya') !!}
+                    {!! $item('promotions.index', 'badge-percent', 'Promo') !!}
+                    {!! $item('reports.index', 'bar-chart-3', 'Sales Report') !!}
+                @endif
             @endif
         </nav>
 
@@ -80,7 +93,7 @@
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold text-slate-900">{{ auth()->user()->name }}</p>
-                    <p class="text-[11px] uppercase tracking-wider text-red-600">{{ auth()->user()->role }}</p>
+                    <p class="text-[11px] uppercase tracking-wider text-red-600">{{ $isAdmin ? 'Super Admin' : 'Sales' }}</p>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -108,7 +121,7 @@
 
             <div class="hidden items-center gap-2 rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 sm:flex">
                 <span class="h-2 w-2 rounded-full bg-red-600"></span>
-                {{ auth()->user()->store?->name ?? 'Toko Pusat' }}
+                {{ auth()->user()->store?->name ?? 'Semua outlet' }}
             </div>
 
             <span class="grid h-9 w-9 place-items-center rounded-full bg-red-600 text-xs font-bold text-white">

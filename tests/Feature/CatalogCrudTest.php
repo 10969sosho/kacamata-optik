@@ -21,6 +21,7 @@ class CatalogCrudTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.legacy_sales' => true]);
 
         $this->admin = User::create([
             'name' => 'Admin', 'email' => 'admin@optik.com', 'password' => 'password',

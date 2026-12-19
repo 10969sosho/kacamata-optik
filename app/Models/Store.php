@@ -11,7 +11,7 @@ class Store extends Model
     protected $fillable = [
         'code',
         'name',
-        'phone',
+        'phone', 'email',
         'address',
         'is_active',
     ];

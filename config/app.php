@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'legacy_sales' => env('LEGACY_SALES_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,7 +66,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Makassar'),
 
     /*
     |--------------------------------------------------------------------------

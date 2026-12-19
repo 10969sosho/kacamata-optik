@@ -661,6 +661,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->seedAccessories();
+        $this->call(ProductSeeder::class);
 
         unset($singleVision, $progresif, $extraFrames, $extraLenses);
     }

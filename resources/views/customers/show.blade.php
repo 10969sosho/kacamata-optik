@@ -4,7 +4,7 @@
 @section('subtitle', $customer->name.' · '.$customer->member_id)
 
 @section('content')
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-6 {{ config('app.legacy_sales') ? 'lg:grid-cols-3' : 'max-w-2xl' }}">
         <!-- Member card + profile -->
         <div class="space-y-6">
             <div class="relative overflow-hidden rounded-2xl bg-slate-900 p-6 text-white shadow-lg">
@@ -12,13 +12,14 @@
                 <div class="relative">
                     <div class="flex items-start justify-between">
                         <div>
-                            <p class="text-[11px] uppercase tracking-[0.2em] text-red-400">Membership Card</p>
+                            <p class="text-[11px] uppercase tracking-[0.2em] text-red-400">Customer ID</p>
                             <p class="mt-3 font-mono text-xl font-extrabold tracking-wider">{{ $customer->member_id }}</p>
                         </div>
                         <span class="rounded-full bg-red-500/20 px-2.5 py-1 text-[10px] font-bold uppercase text-red-300">{{ $customer->status }}</span>
                     </div>
                     <p class="mt-4 text-lg font-bold">{{ $customer->name }}</p>
                     <p class="text-sm text-slate-400">{{ $customer->phone }}</p>
+                    @if (config('app.legacy_sales'))
                     <div class="mt-5 flex items-end justify-between border-t border-white/10 pt-4">
                         <div>
                             <p class="text-[10px] uppercase tracking-wider text-slate-500">Total Belanja</p>
@@ -30,6 +31,7 @@
                             @endfor
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
 
@@ -40,6 +42,8 @@
                 </div>
                 <dl class="space-y-3 text-sm">
                     @foreach ([
+                        'Outlet' => $customer->store?->name ?? 'Belum ditentukan',
+                        'Diinput oleh' => $customer->creator?->name ?? '-',
                         'Email' => $customer->email ?: '-',
                         'Gender' => $customer->gender ?: '-',
                         'Tanggal Lahir' => optional($customer->birth_date)->format('d/m/Y') ?: '-',
@@ -52,13 +56,19 @@
                         </div>
                     @endforeach
                 </dl>
+                @if (! config('app.legacy_sales') && $customer->store_id)
+                    <a href="{{ route('anamnesis.index', ['customer_id' => $customer->id]) }}" class="block px-5 py-4 text-sm font-bold text-red-700">Riwayat Anamnesis</a>
+                @endif
+                @if (config('app.legacy_sales'))
                 <div class="mt-5 flex gap-2">
                     <a href="{{ route('pos.create') }}"
                        class="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-center text-xs font-bold text-white hover:bg-red-700">Buat Transaksi</a>
                 </div>
+                @endif
             </div>
         </div>
 
+        @if (config('app.legacy_sales'))
         <!-- Prescriptions + transactions -->
         <div class="space-y-6 lg:col-span-2">
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -119,5 +129,6 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 @endsection

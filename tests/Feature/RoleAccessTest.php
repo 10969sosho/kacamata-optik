@@ -11,6 +11,12 @@ class RoleAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.legacy_sales' => true]);
+    }
+
     private function admin(): User
     {
         return User::create([

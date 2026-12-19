@@ -1,11 +1,11 @@
 @extends('layouts.auth')
 
-@section('title', 'Masuk Admin & Staff')
+@section('title', 'Masuk Super Admin & Sales')
 
 @section('content')
     <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h2 class="text-2xl font-extrabold text-slate-900">Masuk</h2>
-        <p class="mt-1 text-sm text-slate-500">Gunakan email atau nomor telepon staff/admin.</p>
+        <p class="mt-1 text-sm text-slate-500">Gunakan email atau nomor telepon Sales atau Super Admin.</p>
 
         <form method="POST" action="{{ route('login') }}" class="mt-7 space-y-5">
             @csrf
@@ -34,13 +34,15 @@
             </button>
         </form>
 
-        <div class="my-6 flex items-center gap-3 text-xs text-slate-500">
-            <span class="h-px flex-1 bg-slate-200"></span> ATAU <span class="h-px flex-1 bg-slate-200"></span>
-        </div>
+        @if (config('app.legacy_sales'))
+            <div class="my-6 flex items-center gap-3 text-xs text-slate-500">
+                <span class="h-px flex-1 bg-slate-200"></span> ATAU <span class="h-px flex-1 bg-slate-200"></span>
+            </div>
 
-        <a href="{{ route('login.otp') }}" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100">
-            <i data-lucide="message-circle" class="h-4 w-4 text-red-600"></i>
-            Masuk sebagai Customer (WhatsApp OTP)
-        </a>
+            <a href="{{ route('login.otp') }}" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100">
+                <i data-lucide="message-circle" class="h-4 w-4 text-red-600"></i>
+                Masuk sebagai Customer (WhatsApp OTP)
+            </a>
+        @endif
     </div>
 @endsection

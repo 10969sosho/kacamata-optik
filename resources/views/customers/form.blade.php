@@ -1,22 +1,43 @@
 @extends('layouts.erp')
 
 @section('title', $customer->exists ? 'Edit Customer' : 'Customer Baru')
-@section('subtitle', $customer->exists ? $customer->name : 'Pendaftaran member baru')
+@section('subtitle', $customer->exists ? $customer->name : 'Pendaftaran customer baru')
 
 @section('content')
     <form method="POST" action="{{ $customer->exists ? route('customers.update', $customer) : route('customers.store') }}"
           class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         @csrf
+        @if ($errors->any())
+            <ul role="alert" class="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
+        @if (! config('app.legacy_sales'))
+            <label class="mb-5 block text-sm font-semibold">Outlet
+                @if (auth()->user()->isAdmin() && ! $customer->store_id)
+                    <select name="store_id" required class="mt-2 block w-full rounded-xl border border-slate-200 px-4 py-2.5">
+                        <option value="">Pilih outlet</option>
+                        @foreach ($stores as $store)
+                            <option value="{{ $store->id }}" @selected(old('store_id') == $store->id)>{{ $store->code }} · {{ $store->name }}</option>
+                        @endforeach
+                    </select>
+                @else
+                    <span class="block text-slate-500">{{ $customer->store?->name ?? auth()->user()->store?->name }}</span>
+                @endif
+            </label>
+        @endif
         @if ($customer->exists) @method('PUT') @endif
 
         @unless ($customer->exists)
             <div class="mb-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 <i data-lucide="badge-check" class="h-4 w-4"></i>
-                Member ID otomatis dibuat saat disimpan.
+                Customer ID otomatis dibuat saat disimpan.
             </div>
         @else
             <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
-                <span class="text-slate-500">Member ID</span>
+                <span class="text-slate-500">Customer ID</span>
                 <span class="ml-2 font-mono font-bold text-slate-900">{{ $customer->member_id }}</span>
             </div>
         @endunless

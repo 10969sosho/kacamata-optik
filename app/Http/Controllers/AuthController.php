@@ -43,6 +43,10 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! config('app.legacy_sales') && ($user->isCustomer() || ($user->isStaff() && ! $user->store?->is_active))) {
+            throw ValidationException::withMessages(['login' => 'Akun atau outlet tidak tersedia.']);
+        }
+
         if ($user->isCustomer()) {
             throw ValidationException::withMessages([
                 'login' => 'Akun customer silakan masuk lewat WhatsApp OTP.',

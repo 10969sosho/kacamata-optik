@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Masuk') · {{ config('app.name', 'Optik ERP') }}</title>
+    <title>@yield('title', 'Masuk') · {{ config('app.name', 'Eye See You') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,12 +22,12 @@
         <div class="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-red-500/30 blur-3xl"></div>
         <div class="relative flex h-full flex-col justify-between p-12">
             <div class="flex items-center gap-3">
-                <img src="{{ asset('images/logo.jpg') }}" alt="Optik ERP" class="h-10 w-10 rounded-xl">
-                <span class="text-lg font-extrabold tracking-wide text-white">OPTIK ERP</span>
+                <img src="{{ asset('images/logo.jpg') }}" alt="Eye See You" class="h-10 w-10 rounded-xl">
+                <span class="text-lg font-extrabold tracking-wide text-white">EYE SEE YOU</span>
             </div>
             <div class="max-w-md">
                 <h1 class="text-4xl font-extrabold leading-tight text-white">Kelola toko kacamata dalam satu tempat.</h1>
-                <p class="mt-4 text-slate-400">POS, master frame & lensa, resep, member, sampai laporan penjualan — rapi dan cepat.</p>
+                <p class="mt-4 text-slate-400">Kelola data pelanggan, produk, dan riwayat pemeriksaan Eye See You.</p>
             </div>
             <p class="text-xs text-white/70">&copy; {{ date('Y') }} Optik Management Suite</p>
         </div>
@@ -36,8 +36,8 @@
     <div class="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
         <div class="w-full max-w-md">
             <div class="mb-8 flex items-center gap-3 lg:hidden">
-                <img src="{{ asset('images/logo.jpg') }}" alt="Optik ERP" class="h-10 w-10 rounded-xl">
-                <span class="text-lg font-extrabold tracking-wide text-slate-900">OPTIK ERP</span>
+                <img src="{{ asset('images/logo.jpg') }}" alt="Eye See You" class="h-10 w-10 rounded-xl">
+                <span class="text-lg font-extrabold tracking-wide text-slate-900">EYE SEE YOU</span>
             </div>
 
             @include('partials.flash')

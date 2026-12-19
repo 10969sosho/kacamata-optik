@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anamnesis;
 use App\Models\Customer;
 use App\Models\Frame;
 use App\Models\Lens;
+use App\Models\Product;
+use App\Models\Refractionist;
+use App\Models\Store;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +19,24 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
+        if (! config('app.legacy_sales')) {
+            $user = auth()->user();
+            $customers = Customer::visibleTo($user);
+            $exams = Anamnesis::visibleTo($user);
+            $counts = [
+                'Total Customer' => $customers->count(),
+                'Total Produk' => Product::count(),
+                'Total Anamnesis' => $exams->count(),
+                'Anamnesis Hari Ini' => $exams->whereDate('input_date', today())->count(),
+            ];
+            if ($user->isAdmin()) {
+                $counts['Total Refractionist'] = Refractionist::count();
+                $counts['Total Outlet'] = Store::count();
+            }
+
+            return view('overview', compact('counts'));
+        }
+
         $today = now()->toDateString();
         $startOfMonth = now()->startOfMonth()->toDateString();
         $billable = fn () => Transaction::query()->whereNotIn('sales_status', ['cancelled', 'refunded']);

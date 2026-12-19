@@ -11,6 +11,12 @@ class AuthFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.legacy_sales' => true]);
+    }
+
     public function test_root_redirects_guest_to_login(): void
     {
         $this->get('/')->assertRedirect(route('login'));

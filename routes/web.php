@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnamnesisPdfController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
@@ -23,6 +24,10 @@ Route::get('/home', function () {
     $user = Auth::user();
 
     if ($user->isCustomer()) {
+        if (! config('app.legacy_sales')) {
+            return app(AuthController::class)->logout(request());
+        }
+
         return redirect()->route('portal.index');
     }
 
@@ -106,3 +111,9 @@ Route::middleware(['auth', 'role:customer'])->prefix('portal')->name('portal.')-
     Route::get('/transactions/{transaction}', [PortalController::class, 'transactionShow'])->name('transactions.show');
     Route::get('/promos', [PortalController::class, 'promos'])->name('promos');
 });
+
+require __DIR__.'/masters.php';
+require __DIR__.'/anamnesis.php';
+
+Route::get('/anamnesis/{anamnesis}/pdf', AnamnesisPdfController::class)
+    ->middleware(['auth', 'role:admin,staff'])->name('anamnesis.pdf');

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,8 @@ class Customer extends Model
     protected $fillable = [
         'user_id',
         'member_id',
+        'store_id',
+        'input_by',
         'name',
         'phone',
         'email',
@@ -28,6 +31,26 @@ class Customer extends Model
         'birth_date' => 'date',
         'registered_at' => 'date',
     ];
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'input_by');
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->isAdmin()) {
+            return $query;
+        }
+        abort_unless($user->isStaff() && $user->store_id, 403);
+
+        return $query->where('store_id', $user->store_id);
+    }
 
     public function user(): BelongsTo
     {

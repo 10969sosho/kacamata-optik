@@ -30,6 +30,7 @@ class PosTransactionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.legacy_sales' => true]);
 
         $this->staff = User::create([
             'name' => 'Staff', 'email' => 'staff@optik.com', 'password' => 'password',
