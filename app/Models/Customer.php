@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Customer extends Model
 {
+    use UsesBusinessKey;
+
     /** @var list<string> */
     protected $fillable = [
         'user_id',
@@ -34,7 +36,7 @@ class Customer extends Model
 
     public function store(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(Store::class, 'store_id');
     }
 
     public function creator(): BelongsTo
@@ -54,7 +56,7 @@ class Customer extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**

@@ -20,7 +20,7 @@
                     <select name="store_id" required class="mt-2 block w-full rounded-xl border border-slate-200 px-4 py-2.5">
                         <option value="">Pilih outlet</option>
                         @foreach ($stores as $store)
-                            <option value="{{ $store->id }}" @selected(old('store_id') == $store->id)>{{ $store->code }} · {{ $store->name }}</option>
+                            <option value="{{ $store->getKey() }}" @selected(old('store_id') == $store->getKey())>{{ $store->code }} · {{ $store->name }}</option>
                         @endforeach
                     </select>
                 @else

@@ -57,7 +57,7 @@
                     @endforeach
                 </dl>
                 @if (! config('app.legacy_sales') && $customer->store_id)
-                    <a href="{{ route('anamnesis.index', ['customer_id' => $customer->id]) }}" class="block px-5 py-4 text-sm font-bold text-red-700">Riwayat Anamnesis</a>
+                    <a href="{{ route('anamnesis.index', ['customer_id' => $customer->getKey()]) }}" class="block px-5 py-4 text-sm font-bold text-red-700">Riwayat Anamnesis</a>
                 @endif
                 @if (config('app.legacy_sales'))
                 <div class="mt-5 flex gap-2">

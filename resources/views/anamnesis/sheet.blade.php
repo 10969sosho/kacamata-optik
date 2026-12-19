@@ -15,7 +15,14 @@
 .sheet img {display:block;margin:auto}
 @if (!isset($images))
 .sheet img {max-width:100% !important;object-fit:contain}
-@media (max-width: 760px) {
+@media (min-width: 640px) and (max-width: 1279px) {
+    .sheet {font-size:14px}
+    .sheet .numbers {table-layout:auto;font-size:13px}
+    .sheet .numbers th,.sheet .numbers td {padding:7px 3px;white-space:nowrap}
+    .sheet .numbers th[rowspan] {width:84px}
+    .sheet .numbers th:not([colspan]):not([rowspan]) {min-width:48px}
+}
+@media (max-width: 639px) {
     .sheet {font-size:12px}
     .sheet .columns, .sheet .columns > tbody, .sheet .columns > tbody > tr, .sheet .columns > tbody > tr > td {display:block;width:100% !important;padding:0 !important}
     .sheet .columns > tbody > tr > td:first-child {margin-bottom:14px}
@@ -42,7 +49,7 @@
         <td class="plain" style="width:26%;padding-right:8px">
             <table><tr><th>AUTOREF PRE-TEST</th></tr><tr><td class="autoref" style="height:315pt;text-align:center">
                 @if ($autoref)
-                    <img style="max-width:180pt;max-height:310pt" alt="Autoref" src="{{ isset($images) ? ($images[$autoref->id] ?? '') : route('anamnesis.file', [$exam,$autoref]) }}">
+                    <img style="max-width:180pt;max-height:310pt" alt="Autoref" src="{{ isset($images) ? ($images[$autoref->getKey()] ?? '') : route('anamnesis.file', [$exam,$autoref]) }}">
                 @else
                     —
                 @endif
@@ -96,8 +103,8 @@
                 <b>LAMPIRAN ({{ $extras->count() }})</b>
                 @foreach ($extras->take(15) as $file)
                     <a style="text-decoration:none;color:#222" href="{{ route('anamnesis.file',[$exam,$file]) }}">
-                        @if (isset($images[$file->id]))
-                            <img style="display:inline;vertical-align:middle;max-width:35pt;max-height:35pt" src="{{ $images[$file->id] }}">
+                        @if (isset($images[$file->getKey()]))
+                            <img style="display:inline;vertical-align:middle;max-width:35pt;max-height:35pt" src="{{ $images[$file->getKey()] }}">
                         @else
                             PDF {{ $loop->iteration }}
                         @endif

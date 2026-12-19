@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 class Anamnesis extends Model
 {
     use SoftDeletes;
+    use UsesBusinessKey;
 
     public const OPTIONS = [
         'purpose' => ['New Glasses', 'Replace Old Glasses', 'RX Sunglasses'],
@@ -50,17 +51,17 @@ class Anamnesis extends Model
 
     public function authorizeAccess(User $user): void
     {
-        abort_unless($user->isAdmin() || ($user->isStaff() && $user->store_id && (int) $user->store_id === (int) $this->store_id), 403);
+        abort_unless($user->isAdmin() || ($user->isStaff() && $user->store_id && (string) $user->store_id === (string) $this->store_id), 403);
     }
 
     public function store(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(Store::class, 'store_id');
     }
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 
     public function user(): BelongsTo
@@ -70,12 +71,12 @@ class Anamnesis extends Model
 
     public function refractionist(): BelongsTo
     {
-        return $this->belongsTo(Refractionist::class);
+        return $this->belongsTo(Refractionist::class, 'refractionist_id');
     }
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class, 'product_id');
     }
 
     public function attachments(): HasMany
@@ -90,7 +91,7 @@ class Anamnesis extends Model
             return [];
         }
 
-        return DB::table('anamnesis_'.$group)->where('anamnesis_id', $this->id)->orderBy('id')->pluck(self::DETAILS[$group])->all();
+        return DB::table('anamnesis_'.$group)->where('anamnesis_id', $this->getKey())->orderBy(self::DETAILS[$group])->pluck(self::DETAILS[$group])->all();
     }
 
     /** @param array<string,mixed> $data */
@@ -98,9 +99,9 @@ class Anamnesis extends Model
     {
         foreach (self::DETAILS as $group => $column) {
             $table = DB::table('anamnesis_'.$group);
-            $table->where('anamnesis_id', $this->id)->delete();
+            $table->where('anamnesis_id', $this->getKey())->delete();
             foreach ($data[$group] ?? [] as $choice) {
-                $table->insert(['anamnesis_id' => $this->id, $column => $choice]);
+                $table->insert(['anamnesis_id' => $this->getKey(), $column => $choice]);
             }
         }
     }

@@ -27,10 +27,10 @@ class SaveAnamnesis
             DB::transaction(function () use ($exam, $data, $user, &$uploaded, &$removed): void {
                 $store = Store::where('is_active', true)->lockForUpdate()->findOrFail($data['store_id']);
                 if (! $exam->exists) {
-                    $exam->store_id = $store->id;
-                    $exam->input_by = $user->id;
+                    $exam->store_id = $store->getKey();
+                    $exam->input_by = $user->getKey();
                     $prefix = $store->code.'-AN-'.date('ymd', strtotime($data['input_date'])).'-';
-                    $last = Anamnesis::withTrashed()->where('store_id', $store->id)->where('code', 'like', $prefix.'%')->orderByDesc('code')->lockForUpdate()->value('code');
+                    $last = Anamnesis::withTrashed()->where('store_id', $store->getKey())->where('code', 'like', $prefix.'%')->orderByDesc('code')->lockForUpdate()->value('code');
                     $number = $last ? (int) substr($last, -3) + 1 : 1;
                     if ($number > 999) {
                         throw ValidationException::withMessages(['input_date' => 'Nomor anamnesis hari ini sudah penuh.']);
@@ -38,17 +38,17 @@ class SaveAnamnesis
                     $exam->code = $prefix.sprintf('%03d', $number);
                 }
                 $lens = Product::where('category', 'Lens')->lockForUpdate()->findOrFail($data['product_id']);
-                $refractionist = Refractionist::where('store_id', $store->id)->lockForUpdate()->findOrFail($data['refractionist_id']);
-                if (! $lens->is_active && $exam->product_id != $lens->id) {
+                $refractionist = Refractionist::where('store_id', $store->getKey())->lockForUpdate()->findOrFail($data['refractionist_id']);
+                if (! $lens->is_active && $exam->product_id != $lens->getKey()) {
                     throw ValidationException::withMessages(['product_id' => 'Lensa tidak aktif.']);
                 }
-                if (! $refractionist->is_active && $exam->refractionist_id != $refractionist->id) {
+                if (! $refractionist->is_active && $exam->refractionist_id != $refractionist->getKey()) {
                     throw ValidationException::withMessages(['refractionist_id' => 'Refractionist tidak aktif.']);
                 }
                 if (empty($data['customer_id'])) {
-                    $data['customer_id'] = $this->customers->create([...$data['new_customer'], 'store_id' => $store->id], $user)->id;
+                    $data['customer_id'] = $this->customers->create([...$data['new_customer'], 'store_id' => $store->getKey()], $user)->getKey();
                 } else {
-                    Customer::where('store_id', $store->id)->lockForUpdate()->findOrFail($data['customer_id']);
+                    Customer::where('store_id', $store->getKey())->lockForUpdate()->findOrFail($data['customer_id']);
                 }
                 $exam->fill(Arr::except($data, [...array_keys(Anamnesis::OPTIONS), 'store_id', 'new_customer', 'autoref', 'attachments', 'remove_attachments', 'customer_signature', 'clear_signature']));
                 $exam->price_frame = $data['price_frame'] ?? 0;
@@ -60,14 +60,14 @@ class SaveAnamnesis
                 $exam->save();
                 $exam->replaceChoices($data);
                 foreach ($exam->attachments()->get() as $attachment) {
-                    if (in_array($attachment->id, $data['remove_attachments'] ?? []) || ($attachment->file_type === 'autoref' && isset($data['autoref']))) {
+                    if (in_array($attachment->getKey(), $data['remove_attachments'] ?? []) || ($attachment->file_type === 'autoref' && isset($data['autoref']))) {
                         $removed[] = $attachment->file_path;
                         $attachment->delete();
                     }
                 }
                 foreach (['autoref' => isset($data['autoref']) ? [$data['autoref']] : [], 'additional' => $data['attachments'] ?? []] as $type => $files) {
                     foreach ($files as $file) {
-                        $path = $file->store('anamnesis/'.$exam->id, 'local');
+                        $path = $file->store('anamnesis/'.$exam->getKey(), 'local');
                         if (! $path) {
                             throw ValidationException::withMessages(['attachments' => 'Lampiran gagal disimpan.']);
                         }

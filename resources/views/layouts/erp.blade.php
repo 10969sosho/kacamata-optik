@@ -24,14 +24,20 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
         ::-webkit-scrollbar-track { background: transparent; }
         [x-cloak] { display: none !important; }
+        @media (pointer: coarse), (min-width: 640px) and (max-width: 1279px) {
+            header button, nav a, main button, main select, main input:not([type=checkbox],[type=hidden]) {min-height:44px}
+            main td a {display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+            main input:not([type=checkbox]),main select,main textarea {font-size:16px}
+            main input[type=checkbox] {width:18px;height:18px;vertical-align:middle}
+        }
     </style>
     @stack('head')
 </head>
 <body class="font-sans bg-slate-100 text-slate-800 antialiased">
-<div class="min-h-screen" x-data="{ drawer: false }" @keydown.escape.window="drawer = false">
+<div class="min-h-screen" x-data="{ drawer: false }" @resize.window="if (window.innerWidth >= 1280) drawer = false" @keydown.escape.window="drawer = false">
 
     <!-- Sidebar -->
-    <aside class="fixed inset-y-0 left-0 z-40 w-64 border-r border-slate-200 bg-white text-slate-600 transition-transform duration-200 lg:translate-x-0"
+    <aside class="fixed inset-y-0 left-0 z-40 w-64 border-r border-slate-200 bg-white text-slate-600 transition-transform duration-200 xl:translate-x-0"
            :class="drawer ? 'translate-x-0' : '-translate-x-full'">
         <div class="flex h-16 items-center gap-3 border-b border-slate-200 px-6">
             <img src="{{ asset('images/logo.jpg') }}" alt="Eye See You" class="h-9 w-9 shrink-0 rounded-xl">
@@ -105,12 +111,12 @@
         </div>
     </aside>
 
-    <div x-cloak class="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm lg:hidden" x-show="drawer" @click="drawer = false"></div>
+    <div x-cloak class="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm xl:hidden" x-show="drawer" @click="drawer = false"></div>
 
     <!-- Main -->
-    <div class="lg:pl-64">
+    <div class="xl:pl-64">
         <header class="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/80 px-4 backdrop-blur sm:px-6">
-            <button type="button" @click="drawer = !drawer" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden">
+            <button type="button" aria-label="Buka menu" :aria-expanded="drawer" @click="drawer = !drawer" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 xl:hidden">
                 <i data-lucide="menu" class="h-5 w-5"></i>
             </button>
 
@@ -129,7 +135,7 @@
             </span>
         </header>
 
-        <main class="p-4 sm:p-6 lg:p-8">
+        <main class="p-4 sm:p-6 xl:p-8">
             @include('partials.flash')
             @yield('content')
         </main>

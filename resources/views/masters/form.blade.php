@@ -12,7 +12,7 @@
         };
         $active = !$record->exists || ($section === 'sales' ? $record->status === 'active' : $record->is_active);
     @endphp
-    <form method="POST" action="{{ $record->exists ? route($section.'.update', $record->id) : route($section.'.store') }}"
+    <form method="POST" action="{{ $record->exists ? route($section.'.update', $record->getKey()) : route($section.'.store') }}"
           class="grid max-w-4xl gap-5 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-semibold sm:grid-cols-2">
         @csrf
         @if ($record->exists) @method('PUT') @endif
@@ -46,7 +46,7 @@
                 <select class="{{ $input }}" name="store_id" required>
                     <option value="">Pilih outlet</option>
                     @foreach ($stores as $store)
-                        <option value="{{ $store->id }}" @selected(old('store_id',$record->store_id) == $store->id)>{{ $store->code }} · {{ $store->name }}</option>
+                        <option value="{{ $store->getKey() }}" @selected(old('store_id',$record->store_id) == $store->getKey())>{{ $store->code }} · {{ $store->name }}</option>
                     @endforeach
                 </select>
             </label>

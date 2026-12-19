@@ -12,12 +12,14 @@ class Refractionist extends Model
     /** @use HasFactory<RefractionistFactory> */
     use HasFactory;
 
+    use UsesBusinessKey;
+
     protected $fillable = ['code', 'name', 'store_id', 'notes', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
 
     public function store(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(Store::class, 'store_id');
     }
 }

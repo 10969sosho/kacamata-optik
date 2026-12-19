@@ -21,7 +21,7 @@ class CustomerCreator
             $store = Store::query()->where('is_active', true)->lockForUpdate()->findOrFail($fields['store_id']);
             $date = $fields['registered_at'] ?? today()->toDateString();
             $prefix = $store->code.'-C-'.date('ym', strtotime($date)).'-';
-            $last = Customer::where('store_id', $store->id)->where('member_id', 'like', $prefix.'%')
+            $last = Customer::where('store_id', $store->getKey())->where('member_id', 'like', $prefix.'%')
                 ->orderByDesc('member_id')->lockForUpdate()->value('member_id');
             $number = $last ? (int) substr($last, -4) + 1 : 1;
             if ($number > 9999) {
@@ -32,7 +32,7 @@ class CustomerCreator
                 ...$fields,
                 'member_id' => $prefix.sprintf('%04d', $number),
                 'registered_at' => $date,
-                'input_by' => $user->id,
+                'input_by' => $user->getKey(),
             ]);
         }, 3);
     }
@@ -49,7 +49,7 @@ class CustomerCreator
         }
         $data['store_id'] = $customer?->store_id ?? $data['store_id'] ?? null;
         $fields = Validator::make($data, [
-            'store_id' => ['required', 'integer', Rule::exists('stores', 'id')->where('is_active', true)],
+            'store_id' => ['required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('stores', (new Store)->getKeyName())->where('is_active', true)],
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:100'],
@@ -61,8 +61,8 @@ class CustomerCreator
         ])->validate();
 
         Validator::make($fields, [
-            'phone' => [Rule::unique('customers')->where('store_id', $fields['store_id'])->ignore($customer?->id)],
-            'email' => ['nullable', Rule::unique('customers')->where('store_id', $fields['store_id'])->ignore($customer?->id)],
+            'phone' => [Rule::unique('customers')->where('store_id', $fields['store_id'])->ignore($customer?->getKey(), (new Customer)->getKeyName())],
+            'email' => ['nullable', Rule::unique('customers')->where('store_id', $fields['store_id'])->ignore($customer?->getKey(), (new Customer)->getKeyName())],
         ])->validate();
 
         return $fields;

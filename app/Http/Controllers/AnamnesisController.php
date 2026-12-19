@@ -21,10 +21,10 @@ class AnamnesisController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Anamnesis::visibleTo($user)->select(['id', 'input_date', 'code', 'customer_id', 'store_id', 'refractionist_id'])->with(['customer', 'store', 'refractionist']);
+        $query = Anamnesis::visibleTo($user)->select(['input_date', 'code', (new Anamnesis)->getKeyName(), 'customer_id', 'store_id', 'refractionist_id'])->with(['customer', 'store', 'refractionist']);
         foreach (['customer_id', 'refractionist_id', 'store_id'] as $key) {
             if ($request->filled($key)) {
-                $query->where($key, $request->integer($key));
+                $query->where($key, $request->input($key));
             }
         }
         if ($request->filled('date')) {
@@ -38,7 +38,7 @@ class AnamnesisController extends Controller
 
         return view('anamnesis.index', [
             ...$this->options($user),
-            'exams' => $query->orderByDesc('input_date')->orderByDesc('id')->paginate(15)->withQueryString(),
+            'exams' => $query->orderByDesc('input_date')->orderByDesc('code')->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -61,9 +61,9 @@ class AnamnesisController extends Controller
         abort_unless($user->isAdmin() || $storeId, 403);
 
         return [
-            'customers' => Customer::visibleTo($user)->whereNotNull('store_id')->orderBy('name')->get(['id', 'member_id', 'name', 'store_id', 'phone', 'email', 'birth_date']),
+            'customers' => Customer::visibleTo($user)->whereNotNull('store_id')->orderBy('name')->get([(new Customer)->getKeyName(), 'member_id', 'name', 'store_id', 'phone', 'email', 'birth_date']),
             'stores' => Store::when($storeId, fn ($q) => $q->whereKey($storeId))->when($exam, fn ($q) => $q->where('is_active', true))->orderBy('name')->get(),
-            'refractionists' => Refractionist::when($storeId, fn ($q) => $q->where('store_id', $storeId))->when($exam, fn ($q) => $q->where(fn ($r) => $r->where('is_active', true)->orWhere('id', $exam->refractionist_id)))->orderBy('name')->get(),
+            'refractionists' => Refractionist::when($storeId, fn ($q) => $q->where('store_id', $storeId))->when($exam, fn ($q) => $q->where(fn ($r) => $r->where('is_active', true)->orWhere((new Refractionist)->getKeyName(), $exam->refractionist_id)))->orderBy('name')->get(),
         ];
     }
 
@@ -72,7 +72,7 @@ class AnamnesisController extends Controller
         return view('anamnesis.form', [
             ...$this->options($user, $anamnesis),
             'anamnesis' => $anamnesis,
-            'products' => Product::where('category', 'Lens')->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $anamnesis->product_id))->orderBy('name')->get(),
+            'products' => Product::where('category', 'Lens')->where(fn ($q) => $q->where('is_active', true)->orWhere((new Product)->getKeyName(), $anamnesis->product_id))->orderBy('name')->get(),
         ]);
     }
 
@@ -97,7 +97,7 @@ class AnamnesisController extends Controller
         return view('anamnesis.show', ['anamnesis' => $anamnesis->load(['store', 'customer', 'product', 'refractionist', 'user', 'attachments'])]);
     }
 
-    public function file(Request $request, Anamnesis $anamnesis, int $attachment): StreamedResponse
+    public function file(Request $request, Anamnesis $anamnesis, string $attachment): StreamedResponse
     {
         $anamnesis->authorizeAccess($request->user());
         $file = $anamnesis->attachments()->findOrFail($attachment);

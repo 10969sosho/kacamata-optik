@@ -51,7 +51,7 @@
                         </td>
                         <td class="p-4">{{ ($section === 'sales' ? $record->status === 'active' : $record->is_active) ? 'Aktif' : 'Nonaktif' }}</td>
                         @if (auth()->user()->isAdmin())
-                            <td class="p-4"><a class="font-semibold text-red-700" href="{{ route($section.'.edit', $record->id) }}">Edit</a></td>
+                            <td class="p-4"><a class="font-semibold text-red-700" href="{{ route($section.'.edit', $record->getKey()) }}">Edit</a></td>
                         @endif
                     </tr>
                 @empty

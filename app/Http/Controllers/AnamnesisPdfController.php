@@ -33,7 +33,7 @@ class AnamnesisPdfController extends Controller
                 }
                 ob_start();
                 imagejpeg($image, null, 85);
-                $images[$attachment->id] = 'data:image/jpeg;base64,'.base64_encode(ob_get_clean());
+                $images[$attachment->getKey()] = 'data:image/jpeg;base64,'.base64_encode(ob_get_clean());
                 unset($image);
             }
         }

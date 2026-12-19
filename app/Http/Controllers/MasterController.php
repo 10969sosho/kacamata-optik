@@ -52,32 +52,32 @@ class MasterController extends Controller
             $query->where('category', (string) $request->string('category'));
         }
 
-        return view('masters.index', ['section' => $section, 'title' => self::TITLES[$section], 'records' => $query->orderBy('name')->orderBy('id')->paginate(15)->withQueryString()]);
+        return view('masters.index', ['section' => $section, 'title' => self::TITLES[$section], 'records' => $query->orderBy('name')->orderBy($query->getModel()->getKeyName())->paginate(15)->withQueryString()]);
     }
 
-    public function form(Request $request, ?int $id = null): View
+    public function form(Request $request, ?string $id = null): View
     {
         $section = $this->section($request);
         $query = $this->records($section);
-        $record = $id ? $query->findOrFail($id) : $query->getModel();
+        $record = $id !== null ? $query->findOrFail($id) : $query->getModel();
 
-        return view('masters.form', ['section' => $section, 'title' => self::TITLES[$section], 'record' => $record, 'stores' => in_array($section, ['sales', 'refractionists']) ? Store::where('is_active', true)->orWhere('id', $record->store_id)->orderBy('name')->get() : []]);
+        return view('masters.form', ['section' => $section, 'title' => self::TITLES[$section], 'record' => $record, 'stores' => in_array($section, ['sales', 'refractionists']) ? Store::where('is_active', true)->orWhere((new Store)->getKeyName(), $record->store_id)->orderBy('name')->get() : []]);
     }
 
-    public function save(Request $request, ?int $id = null): RedirectResponse
+    public function save(Request $request, ?string $id = null): RedirectResponse
     {
         $section = $this->section($request);
         $query = $this->records($section);
-        $record = $id ? $query->findOrFail($id) : $query->getModel();
-        $storeRules = ['required', 'integer', Rule::exists('stores', 'id')->where('is_active', true)];
-        if ($id && $record->store_id && (int) $record->store_id === $request->integer('store_id')) {
-            $storeRules = ['required', 'integer', Rule::in([$record->store_id])];
+        $record = $id !== null ? $query->findOrFail($id) : $query->getModel();
+        $storeRules = ['required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('stores', (new Store)->getKeyName())->where('is_active', true)];
+        if ($id !== null && $record->store_id && (string) $record->store_id === (string) $request->input('store_id')) {
+            $storeRules = ['required', config('app.business_keys') ? 'string' : 'integer', Rule::in([$record->store_id])];
         }
         $rules = match ($section) {
-            'outlets' => ['code' => [$id ? 'exclude' : 'required', 'alpha_dash:ascii', 'max:6', Rule::unique('stores', 'code')], 'email' => 'nullable|email|max:100', 'address' => 'nullable|string|max:200', 'phone' => 'nullable|string|max:50'],
-            'sales' => ['store_id' => $storeRules, 'phone' => ['nullable', 'string', 'max:50', Rule::unique('users', 'phone')->ignore($record)], 'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($record)], 'password' => [$id ? 'nullable' : 'required', 'string', 'min:8', 'max:72']],
+            'outlets' => ['code' => [$id !== null ? 'exclude' : 'required', 'alpha_dash:ascii', 'max:6', Rule::unique('stores', 'code')], 'email' => 'nullable|email|max:100', 'address' => 'nullable|string|max:200', 'phone' => 'nullable|string|max:50'],
+            'sales' => ['store_id' => $storeRules, 'phone' => ['nullable', 'string', 'max:50', Rule::unique('users', 'phone')->ignore($record)], 'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($record)], 'password' => [$id !== null ? 'nullable' : 'required', 'string', 'min:8', 'max:72']],
             'refractionists' => ['store_id' => $storeRules, 'notes' => 'nullable|string|max:5000'],
-            'products' => ['code' => ['required', 'string', 'max:191', Rule::unique('products', 'code')->ignore($record)], 'category' => ['required', Rule::in(Product::CATEGORIES)], 'type' => 'nullable|string|max:191', 'brand' => 'nullable|string|max:191', 'price' => 'required|numeric|decimal:0,2|min:0|max:999999999999.99', 'notes' => 'nullable|string|max:5000'],
+            'products' => ['code' => ['required', 'string', 'max:191', 'not_regex:~[/#?]~', Rule::unique('products', 'code')->ignore($record)], 'category' => ['required', Rule::in(Product::CATEGORIES)], 'type' => 'nullable|string|max:191', 'brand' => 'nullable|string|max:191', 'price' => 'required|numeric|decimal:0,2|min:0|max:999999999999.99', 'notes' => 'nullable|string|max:5000'],
         };
         $data = $request->validate($rules + ['name' => ['required', 'string', $section === 'outlets' ? 'max:50' : 'max:191'], 'is_active' => 'required|boolean']);
         if ($section === 'sales') {
@@ -90,7 +90,7 @@ class MasterController extends Controller
         }
         DB::transaction(function () use ($record, $section, $data): void {
             if ($section === 'refractionists' && ! $record->exists) {
-                Store::orderBy('id')->lockForUpdate()->firstOrFail();
+                Store::orderBy('code')->lockForUpdate()->firstOrFail();
                 $prefix = 'ESY-R-'.now()->format('y').'-';
                 $number = Refractionist::where('code', 'like', $prefix.'%')->count();
                 do {

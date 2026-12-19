@@ -8,9 +8,9 @@ foreach (['outlets', 'sales', 'refractionists', 'products'] as $section) {
         Route::get('/', [MasterController::class, 'index'])->middleware($section === 'products' ? 'role:admin,staff' : 'role:admin')->name('index');
         Route::middleware('role:admin')->group(function (): void {
             Route::get('/create', [MasterController::class, 'form'])->name('create');
-            Route::get('/{id}/edit', [MasterController::class, 'form'])->whereNumber('id')->name('edit');
+            Route::get('/{id}/edit', [MasterController::class, 'form'])->name('edit');
             Route::post('/', [MasterController::class, 'save'])->name('store');
-            Route::put('/{id}', [MasterController::class, 'save'])->whereNumber('id')->name('update');
+            Route::put('/{id}', [MasterController::class, 'save'])->name('update');
         });
     });
 }

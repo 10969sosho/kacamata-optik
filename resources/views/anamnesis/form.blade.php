@@ -12,12 +12,28 @@
 #exam [hidden] {display:none!important}
 #exam button {font-weight:600}
 #exam input:focus,#exam select:focus {outline:2px solid #fb7185}
+@media (pointer: coarse), (min-width: 640px) and (max-width: 1279px) {
+    #exam .numbers {table-layout:fixed}
+    #exam .numbers input {padding:8px 3px;text-align:center;appearance:textfield}
+    #exam .numbers input::-webkit-inner-spin-button {appearance:none}
+    #exam .numbers th {padding:5px 0;font-size:13px}
+    #exam .numbers tr:first-child th:first-child {width:84px}
+    #exam label:has(input[type=checkbox]) {display:flex;align-items:center;min-height:44px}
+    #exam input[type=checkbox] {flex:none}
+    #exam canvas {max-width:100%}
+}
+@media (min-width: 640px) and (max-width: 739px) {
+    #exam fieldset {padding:12px}
+    #exam .numbers {min-width:0}
+    #exam .numbers input {padding-inline:1px;font-size:16px}
+    #exam .numbers tr:first-child th:first-child {width:76px}
+}
 </style>
 @endpush
 @section('content')
 @php
     $exam = $anamnesis;
-    $storeId = $exam->store_id ?? (auth()->user()->isAdmin() ? old('store_id', $stores->first()?->id) : auth()->user()->store_id);
+    $storeId = $exam->store_id ?? (auth()->user()->isAdmin() ? old('store_id', $stores->first()?->getKey()) : auth()->user()->store_id);
     $customerId = old('customer_id', $exam->customer_id ?? request('customer_id'));
     $labels = ['purpose'=>'Purpose of Visit','glasses_usage'=>'Type of Glasses Currently/Prev. Used','lifestyle'=>'Lifestyle & Usage','health_history'=>'Eye & Health History'];
 @endphp
@@ -31,7 +47,7 @@
             <label>Outlet
                 <select required id="outlet" name="store_id" @disabled($exam->exists || !auth()->user()->isAdmin())>
                     @foreach ($stores as $store)
-                        <option value="{{ $store->id }}" @selected($storeId == $store->id)>{{ $store->code }} · {{ $store->name }}</option>
+                        <option value="{{ $store->getKey() }}" @selected($storeId == $store->getKey())>{{ $store->code }} · {{ $store->name }}</option>
                     @endforeach
                 </select>
             </label>
@@ -42,7 +58,7 @@
                     <select name="customer_id" id="customer" required>
                         <option value="">Pilih customer</option>
                         @foreach ($customers as $person)
-                            <option value="{{ $person->id }}" data-store="{{ $person->store_id }}" data-birth="{{ $person->birth_date?->toDateString() }}" data-email="{{ $person->email }}" data-phone="{{ $person->phone }}" @selected($customerId == $person->id)>{{ $person->member_id }} · {{ $person->name }} · {{ $person->phone }}</option>
+                            <option value="{{ $person->getKey() }}" data-store="{{ $person->store_id }}" data-birth="{{ $person->birth_date?->toDateString() }}" data-email="{{ $person->email }}" data-phone="{{ $person->phone }}" @selected($customerId == $person->getKey())>{{ $person->member_id }} · {{ $person->name }} · {{ $person->phone }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -57,7 +73,7 @@
                 <select id="refractionist" required name="refractionist_id">
                     <option value="">Pilih refractionist</option>
                     @foreach ($refractionists as $person)
-                        <option data-store="{{ $person->store_id }}" value="{{ $person->id }}" @selected(old('refractionist_id',$exam->refractionist_id)==$person->id)>{{ $person->name }}</option>
+                        <option data-store="{{ $person->store_id }}" value="{{ $person->getKey() }}" @selected(old('refractionist_id',$exam->refractionist_id)==$person->getKey())>{{ $person->name }}</option>
                     @endforeach
                 </select>
             </label>
@@ -113,7 +129,7 @@
             <label>Lens<select name="product_id" required>
                 <option value="">Pilih lensa</option>
                 @foreach ($products as $product)
-                    <option data-price="{{ $product->price }}" value="{{ $product->id }}" @selected(old('product_id',$exam->product_id)==$product->id)>{{ $product->code }} · {{ $product->name }}</option>
+                    <option data-price="{{ $product->price }}" value="{{ $product->getKey() }}" @selected(old('product_id',$exam->product_id)==$product->getKey())>{{ $product->code }} · {{ $product->name }}</option>
                 @endforeach
             </select></label>
             <label>Harga lensa<input name="price_lens" type="number" min="0" step="0.01" value="{{ old('price_lens',$exam->price_lens) }}"></label>
@@ -127,7 +143,7 @@
             @foreach ($exam->attachments as $file)
                 <div class="mb-3 flex flex-wrap gap-4">
                     <a target="_blank" class="underline" href="{{ route('anamnesis.file',[$exam,$file]) }}">{{ $file->file_name }}</a>
-                    <label><input type="checkbox" name="remove_attachments[]" value="{{ $file->id }}">Hapus saat disimpan</label>
+                    <label><input type="checkbox" name="remove_attachments[]" value="{{ $file->getKey() }}">Hapus saat disimpan</label>
                 </div>
             @endforeach
         @endif

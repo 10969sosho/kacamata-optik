@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'business_keys' => env('CLINICAL_BUSINESS_KEYS', in_array(env('DB_CONNECTION'), ['mysql', 'mariadb'], true)),
     'legacy_sales' => env('LEGACY_SALES_ENABLED', false),
 
     /*

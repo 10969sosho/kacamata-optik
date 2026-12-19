@@ -3,6 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Anamnesis;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Refractionist;
+use App\Models\Store;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,13 +30,13 @@ class SaveAnamnesisRequest extends FormRequest
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        $store = $this->integer('store_id');
+        $store = $this->input('store_id');
         $rules = [
-            'store_id' => ['bail', 'required', 'integer', 'exists:stores,id'],
-            'customer_id' => ['bail', 'nullable', 'integer', Rule::exists('customers', 'id')->where('store_id', $store)],
+            'store_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('stores', (new Store)->getKeyName())],
+            'customer_id' => ['bail', 'nullable', config('app.business_keys') ? 'string' : 'integer', Rule::exists('customers', (new Customer)->getKeyName())->where('store_id', $store)],
             'new_customer' => ['required_without:customer_id', 'array:name,phone,email,birth_date'],
-            'refractionist_id' => ['bail', 'required', 'integer', Rule::exists('refractionists', 'id')->where('store_id', $store)],
-            'product_id' => ['bail', 'required', 'integer', Rule::exists('products', 'id')->where('category', 'Lens')],
+            'refractionist_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('refractionists', (new Refractionist)->getKeyName())->where('store_id', $store)],
+            'product_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('products', (new Product)->getKeyName())->where('category', 'Lens')],
             'input_date' => ['required', 'date_format:Y-m-d'],
             'discomfort' => ['nullable', 'string', 'max:4000'],
             'previous_lens_type' => ['nullable', Rule::in(Anamnesis::LENS_TYPES)],
@@ -53,7 +57,7 @@ class SaveAnamnesisRequest extends FormRequest
                 }
             }],
             'remove_attachments' => ['nullable', 'array'],
-            'remove_attachments.*' => ['integer'],
+            'remove_attachments.*' => [config('app.business_keys') ? 'string' : 'integer'],
             'clear_signature' => ['nullable', 'boolean'],
             'customer_signature' => ['bail', 'nullable', 'string', 'max:1000000', function (string $attribute, mixed $value, Closure $fail): void {
                 $prefix = 'data:image/png;base64,';
