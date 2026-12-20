@@ -80,6 +80,7 @@
                     {!! $item('refractionists.index', 'eye', 'Refractionist') !!}
                     {!! $item('outlets.index', 'store', 'Outlet') !!}
                     {!! $item('sales.index', 'user-round', 'Sales Person') !!}
+                    {!! $item('supervisors.index', 'user-cog', 'Supervisor Toko') !!}
                 @endif
             @else
                 @if ($isAdmin)

@@ -4,7 +4,7 @@
 @section('content')
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <form class="flex flex-wrap gap-2">
-            <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau {{ $section === 'sales' ? 'email / ID' : 'kode' }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm">
+            <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau {{ in_array($section, ['sales', 'supervisors'], true) ? 'email / ID' : 'kode' }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm">
             @if ($section === 'products')
                 <select name="category" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
                     <option value="">Semua kategori</option>
@@ -33,13 +33,13 @@
                 @forelse ($records as $record)
                     <tr>
                         <td class="p-4">
-                            @if ($section === 'sales') <p class="font-mono text-xs text-red-700">{{ $record->user_id }}</p> @endif
+                            @if (in_array($section, ['sales', 'supervisors'], true)) <p class="font-mono text-xs text-red-700">{{ $record->user_id }}</p> @endif
                             <strong>{{ $record->name }}</strong>
-                            @if ($section === 'sales') <p>{{ $record->role === 'supervisor' ? 'Supervisor Toko' : 'Sales Person' }}</p> @endif
+                            @if (in_array($section, ['sales', 'supervisors'], true)) <p>{{ $record->role === 'supervisor' ? 'Supervisor Toko' : 'Sales Person' }}</p> @endif
                             <p class="text-xs text-slate-500">{{ $record->code ?? $record->email }}</p>
                             @if ($section === 'products') {{ $record->brand }} {{ $record->type }} @endif
                             @if ($section === 'outlets') {{ $record->address }} @endif
-                            @if ($section === 'sales') {{ $record->phone }} @endif
+                            @if (in_array($section, ['sales', 'supervisors'], true)) {{ $record->phone }} @endif
                             <p class="max-w-md break-words text-xs">{{ $record->notes }}</p>
                         </td>
                         <td class="p-4">
@@ -51,7 +51,7 @@
                                 {{ $record->store?->name ?? 'Belum ditentukan' }}
                             @endif
                         </td>
-                        <td class="p-4">{{ ($section === 'sales' ? $record->status === 'active' : $record->is_active) ? 'Aktif' : 'Nonaktif' }}</td>
+                        <td class="p-4">{{ (in_array($section, ['sales', 'supervisors'], true) ? $record->status === 'active' : $record->is_active) ? 'Aktif' : 'Nonaktif' }}</td>
                         @if (auth()->user()->canManage())
                             <td class="p-4"><a class="font-semibold text-red-700" href="{{ route($section.'.edit', $record->getKey()) }}">Edit</a> @if(auth()->user()->isAdmin()) <form method="POST" action="{{ route($section.'.destroy', $record->getKey()) }}" onsubmit="return confirm('Hapus data?')">@csrf @method('DELETE')<button class="text-red-700">Hapus</button></form> @endif</td>
                         @endif

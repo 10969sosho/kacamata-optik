@@ -3,7 +3,7 @@
 use App\Http\Controllers\MasterController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['outlets', 'sales', 'refractionists', 'products'] as $section) {
+foreach (['outlets', 'sales', 'supervisors', 'refractionists', 'products'] as $section) {
     Route::prefix($section)->name($section.'.')->middleware('auth')->group(function () use ($section): void {
         Route::get('/', [MasterController::class, 'index'])->middleware($section === 'products' ? 'role:admin,supervisor,staff' : 'role:admin,supervisor')->name('index');
         Route::middleware('role:admin,supervisor')->group(function (): void {

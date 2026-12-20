@@ -14,7 +14,6 @@
             @endforelse
         </section>
     @endif
-    @if (!config('app.legacy_sales') && $customer->store_id) <a class="inline-block mb-4 rounded-xl bg-red-600 px-4 py-3 text-white" href="{{ route('anamnesis.create', ['customer_id' => $customer->getKey()]) }}">Buat Anamnesis</a> @endif
     <div class="grid gap-6 {{ config('app.legacy_sales') ? 'lg:grid-cols-3' : 'max-w-2xl' }}">
         <!-- Member card + profile -->
         <div class="space-y-6">

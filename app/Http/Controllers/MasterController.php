@@ -19,7 +19,7 @@ use Illuminate\View\View;
 
 class MasterController extends Controller
 {
-    private const TITLES = ['outlets' => 'Outlet', 'products' => 'Produk', 'sales' => 'Sales Person', 'refractionists' => 'Refractionist'];
+    private const TITLES = ['outlets' => 'Outlet', 'products' => 'Produk', 'sales' => 'Sales Person', 'supervisors' => 'Supervisor Toko', 'refractionists' => 'Refractionist'];
 
     private function section(Request $request): string
     {
@@ -29,7 +29,8 @@ class MasterController extends Controller
     private function records(string $section): Builder
     {
         return match ($section) {
-            'sales' => User::whereIn('role', ['staff', 'supervisor'])->with('store'),
+            'sales' => User::where('role', 'staff')->with('store'),
+            'supervisors' => User::where('role', 'supervisor')->with('store'),
             'outlets' => Store::query(),
             'products' => Product::query(),
             'refractionists' => Refractionist::with('store'),
@@ -46,8 +47,8 @@ class MasterController extends Controller
         if ($request->filled('q')) {
             $term = '%'.$request->string('q').'%';
             $query->where(function (Builder $builder) use ($term, $section): void {
-                $builder->where('name', 'like', $term)->orWhere($section === 'sales' ? 'email' : 'code', 'like', $term);
-                if ($section === 'sales') {
+                $builder->where('name', 'like', $term)->orWhere(in_array($section, ['sales', 'supervisors'], true) ? 'email' : 'code', 'like', $term);
+                if (in_array($section, ['sales', 'supervisors'], true)) {
                     $builder->orWhere('user_id', 'like', $term);
                 }
                 if ($section === 'products') {
@@ -68,7 +69,7 @@ class MasterController extends Controller
         $query = $this->records($section);
         $record = $id !== null ? $query->findOrFail($id) : $query->getModel();
 
-        return view('masters.form', ['section' => $section, 'title' => self::TITLES[$section], 'record' => $record, 'stores' => in_array($section, ['sales', 'refractionists']) ? Store::where('is_active', true)->orWhere((new Store)->getKeyName(), $record->store_id)->orderBy('name')->get() : []]);
+        return view('masters.form', ['section' => $section, 'title' => self::TITLES[$section], 'record' => $record, 'stores' => in_array($section, ['sales', 'supervisors', 'refractionists']) ? Store::where('is_active', true)->orWhere((new Store)->getKeyName(), $record->store_id)->orderBy('name')->get() : []]);
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -78,7 +79,7 @@ class MasterController extends Controller
         $record = $this->records($section)->findOrFail($id);
         $key = $record->getKey();
         $linked = match ($section) {
-            'sales' => Anamnesis::withTrashed()->where('input_by', $key)->exists()
+            'sales', 'supervisors' => Anamnesis::withTrashed()->where('input_by', $key)->exists()
                 || Customer::where('input_by', $key)->orWhere('user_id', $key)->exists()
                 || (Schema::hasColumn('transactions', 'user_id') && DB::table('transactions')->where('user_id', $key)->exists())
                 || (Schema::hasColumn('transactions', 'input_by') && DB::table('transactions')->whereIn('input_by', [$key, $record->name])->exists())
@@ -114,13 +115,13 @@ class MasterController extends Controller
         }
         $rules = match ($section) {
             'outlets' => ['code' => [$id !== null ? 'exclude' : 'required', 'alpha_dash:ascii', 'max:6', Rule::unique('stores', 'code')], 'email' => 'nullable|email|max:100', 'address' => 'nullable|string|max:200', 'phone' => 'nullable|string|max:50'],
-            'sales' => ['role' => ['sometimes', Rule::in(['staff', 'supervisor'])], 'store_id' => $storeRules, 'phone' => ['nullable', 'string', 'max:50', Rule::unique('users', 'phone')->ignore($record)], 'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($record)], 'password' => [$id !== null ? 'nullable' : 'required', 'string', 'min:8', 'max:72']],
+            'sales', 'supervisors' => ['role' => ['sometimes', Rule::in(['staff', 'supervisor'])], 'store_id' => $storeRules, 'phone' => ['nullable', 'string', 'max:50', Rule::unique('users', 'phone')->ignore($record)], 'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($record)], 'password' => [$id !== null ? 'nullable' : 'required', 'string', 'min:8', 'max:72']],
             'refractionists' => ['store_id' => $storeRules, 'notes' => 'nullable|string|max:5000'],
             'products' => ['code' => ['required', 'string', 'max:191', 'not_regex:~[/#?]~', Rule::unique('products', 'code')->ignore($record)], 'category' => ['required', Rule::in(Product::CATEGORIES)], 'type' => 'nullable|string|max:191', 'brand' => 'nullable|string|max:191', 'price' => 'required|numeric|decimal:0,2|min:0|max:999999999999.99', 'notes' => 'nullable|string|max:5000'],
         };
         $data = $request->validate($rules + ['name' => ['required', 'string', $section === 'outlets' ? 'max:50' : 'max:191'], 'is_active' => 'required|boolean']);
-        if ($section === 'sales') {
-            $data['role'] = $data['role'] ?? ($record->role ?: 'staff');
+        if (in_array($section, ['sales', 'supervisors'], true)) {
+            $data['role'] = $section === 'supervisors' ? 'supervisor' : 'staff';
             $data['status'] = $data['is_active'] ? 'active' : 'inactive';
             unset($data['is_active']);
             if (empty($data['password'])) {
@@ -128,7 +129,7 @@ class MasterController extends Controller
             }
         }
         DB::transaction(function () use ($record, $section, $data): void {
-            if ($section === 'sales' && ! $record->exists) {
+            if (in_array($section, ['sales', 'supervisors'], true) && ! $record->exists) {
                 Store::orderBy('code')->lockForUpdate()->firstOrFail();
             }
             if ($section === 'refractionists' && ! $record->exists) {

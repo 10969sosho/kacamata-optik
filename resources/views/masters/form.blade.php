@@ -7,17 +7,17 @@
         $fields = match($section) {
             'products'=>['code'=>'Kode Produk','brand'=>'Merek','type'=>'Tipe','price'=>'Harga (Rp)'],
             'outlets'=>['code'=>'Kode Outlet','address'=>'Alamat','phone'=>'Telepon','email'=>'Email'],
-            'sales'=>['email'=>'Email','phone'=>'Telepon','password'=>$record->exists ? 'Password baru (opsional)' : 'Password'],
+            'sales','supervisors'=>['email'=>'Email','phone'=>'Telepon','password'=>$record->exists ? 'Password baru (opsional)' : 'Password'],
             default=>[],
         };
-        $active = !$record->exists || ($section === 'sales' ? $record->status === 'active' : $record->is_active);
+        $active = !$record->exists || (in_array($section, ['sales', 'supervisors'], true) ? $record->status === 'active' : $record->is_active);
     @endphp
     <form method="POST" action="{{ $record->exists ? route($section.'.update', $record->getKey()) : route($section.'.store') }}"
           class="grid max-w-4xl gap-5 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-semibold sm:grid-cols-2">
         @csrf
         @if ($record->exists) @method('PUT') @endif
-        @if ($section === 'sales')
-            <p class="col-span-full">ID Sales Person · {{ $record->user_id ?? 'Otomatis saat disimpan' }}</p>
+        @if (in_array($section, ['sales', 'supervisors'], true))
+            <p class="col-span-full">ID {{ $section === 'supervisors' ? 'Supervisor' : 'Sales Person' }} · {{ $record->user_id ?? 'Otomatis saat disimpan' }}</p>
         @endif
         @if ($errors->any())
             <ul class="col-span-full text-red-700">
@@ -32,12 +32,9 @@
                        @if ($key === 'price') min="0" step="0.01" @endif
                        @if ($key === 'password') autocomplete="new-password" @endif
                        @readonly($section === 'outlets' && $key === 'code' && $record->exists)
-                       @required(in_array($key,['name','code','price']) || ($section === 'sales' && ($key === 'email' || ($key === 'password' && !$record->exists))))>
+                       @required(in_array($key,['name','code','price']) || (in_array($section, ['sales', 'supervisors'], true) && ($key === 'email' || ($key === 'password' && !$record->exists))))>
             </label>
         @endforeach
-        @if ($section === 'sales')
-            <label>Role<select name="role" class="{{ $input }}"><option value="staff" @selected(old('role',$record->role) === 'staff')>Sales Person</option><option value="supervisor" @selected(old('role',$record->role) === 'supervisor')>Supervisor Toko</option></select></label>
-        @endif
         @if ($section === 'products')
             <label>Kategori
                 <select class="{{ $input }}" name="category" required>
@@ -47,7 +44,7 @@
                 </select>
             </label>
         @endif
-        @if (in_array($section,['sales','refractionists']))
+        @if (in_array($section,['sales','supervisors','refractionists']))
             <label>Outlet
                 <select class="{{ $input }}" name="store_id" required>
                     <option value="">Pilih outlet</option>

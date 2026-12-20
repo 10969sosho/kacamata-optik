@@ -15,6 +15,33 @@ class ClinicalPermissionsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_create_and_manage_supervisor_in_separate_master(): void
+    {
+        $store = Store::where('code', 'ESY001')->firstOrFail();
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $sales = User::factory()->create(['role' => 'staff', 'status' => 'active', 'store_id' => $store->getKey()]);
+        $this->actingAs($admin)->get('/supervisors/create')->assertOk()->assertSee('Supervisor Toko');
+        $this->post('/supervisors', ['name' => 'Supervisor Baru', 'email' => 'supervisor@example.test', 'password' => 'password', 'store_id' => $store->getKey(), 'is_active' => 1])->assertSessionHasNoErrors()->assertRedirect('/supervisors');
+        $supervisor = User::where('email', 'supervisor@example.test')->firstOrFail();
+        $this->assertSame('supervisor', $supervisor->role);
+        $this->get('/supervisors')->assertOk()->assertSee('Supervisor Baru')->assertDontSee($sales->name);
+        $this->get('/sales')->assertOk()->assertDontSee('Supervisor Baru');
+        $this->get(route('supervisors.edit', $supervisor->getKey()))->assertOk();
+        $this->actingAs($supervisor)->delete(route('supervisors.destroy', $supervisor->getKey()))->assertForbidden();
+        $this->actingAs($sales)->get('/supervisors')->assertForbidden();
+    }
+
+    public function test_customer_actions_keep_history_in_details(): void
+    {
+        $store = Store::where('code', 'ESY001')->firstOrFail();
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $sales = User::factory()->create(['role' => 'staff', 'status' => 'active', 'store_id' => $store->getKey()]);
+        $customer = app(CustomerCreator::class)->create(['name' => 'Tester', 'phone' => '0812345'], $sales);
+        $this->actingAs($admin)->get('/customers')->assertOk()->assertSeeInOrder(['Detail', 'Buat Anamnesis', 'Edit', 'Delete'])->assertDontSee('>Riwayat<', false);
+        $this->get(route('customers.show', $customer))->assertOk()->assertSee('Riwayat Anamnesis')->assertDontSee('Buat Anamnesis');
+        $this->actingAs($sales)->get('/customers')->assertSee('Buat Anamnesis')->assertDontSee('>Edit<', false)->assertDontSee('>Delete<', false);
+    }
+
     public function test_three_roles_and_customer_history_workflow(): void
     {
         $store = Store::where('code', 'ESY001')->firstOrFail();
