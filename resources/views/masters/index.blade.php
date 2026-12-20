@@ -4,7 +4,7 @@
 @section('content')
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <form class="flex flex-wrap gap-2">
-            <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau {{ $section === 'sales' ? 'email' : 'kode' }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm">
+            <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau {{ $section === 'sales' ? 'email / ID' : 'kode' }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm">
             @if ($section === 'products')
                 <select name="category" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
                     <option value="">Semua kategori</option>
@@ -15,7 +15,7 @@
             @endif
             <button class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Cari</button>
         </form>
-        @if (auth()->user()->isAdmin())
+        @if (auth()->user()->canManage())
             <a class="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700" href="{{ route($section.'.create') }}">Tambah {{ $title }}</a>
         @endif
     </div>
@@ -26,14 +26,16 @@
                     <th class="p-4">{{ $title }}</th>
                     <th class="p-4">{{ match($section) { 'products'=>'Kategori / Harga', 'outlets'=>'Kontak', default=>'Outlet' } }}</th>
                     <th class="p-4">Status</th>
-                    @if (auth()->user()->isAdmin())<th class="p-4">Aksi</th>@endif
+                    @if (auth()->user()->canManage())<th class="p-4">Aksi</th>@endif
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($records as $record)
                     <tr>
                         <td class="p-4">
+                            @if ($section === 'sales') <p class="font-mono text-xs text-red-700">{{ $record->user_id }}</p> @endif
                             <strong>{{ $record->name }}</strong>
+                            @if ($section === 'sales') <p>{{ $record->role === 'supervisor' ? 'Supervisor Toko' : 'Sales Person' }}</p> @endif
                             <p class="text-xs text-slate-500">{{ $record->code ?? $record->email }}</p>
                             @if ($section === 'products') {{ $record->brand }} {{ $record->type }} @endif
                             @if ($section === 'outlets') {{ $record->address }} @endif
@@ -50,8 +52,8 @@
                             @endif
                         </td>
                         <td class="p-4">{{ ($section === 'sales' ? $record->status === 'active' : $record->is_active) ? 'Aktif' : 'Nonaktif' }}</td>
-                        @if (auth()->user()->isAdmin())
-                            <td class="p-4"><a class="font-semibold text-red-700" href="{{ route($section.'.edit', $record->getKey()) }}">Edit</a></td>
+                        @if (auth()->user()->canManage())
+                            <td class="p-4"><a class="font-semibold text-red-700" href="{{ route($section.'.edit', $record->getKey()) }}">Edit</a> @if(auth()->user()->isAdmin()) <form method="POST" action="{{ route($section.'.destroy', $record->getKey()) }}" onsubmit="return confirm('Hapus data?')">@csrf @method('DELETE')<button class="text-red-700">Hapus</button></form> @endif</td>
                         @endif
                     </tr>
                 @empty

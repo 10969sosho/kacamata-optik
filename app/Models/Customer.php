@@ -46,7 +46,7 @@ class Customer extends Model
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->canManage()) {
             return $query;
         }
         abort_unless($user->isStaff() && $user->store_id, 403);

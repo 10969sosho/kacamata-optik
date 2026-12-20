@@ -16,7 +16,7 @@
         @endif
         @if (! config('app.legacy_sales'))
             <label class="mb-5 block text-sm font-semibold">Outlet
-                @if (auth()->user()->isAdmin() && ! $customer->store_id)
+                @if (auth()->user()->canManage() && ! $customer->store_id)
                     <select name="store_id" required class="mt-2 block w-full rounded-xl border border-slate-200 px-4 py-2.5">
                         <option value="">Pilih outlet</option>
                         @foreach ($stores as $store)

@@ -13,7 +13,7 @@
                 <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
                 <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
             </select>
-            @if (auth()->user()->isAdmin() && ! config('app.legacy_sales'))
+            @if (auth()->user()->canManage() && ! config('app.legacy_sales'))
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="unassigned" value="1" @checked($filters['unassigned'] ?? false)>
                     Belum ada outlet
@@ -75,7 +75,10 @@
                             </td>
                             <td class="px-5 py-3 text-right">
                                 <a href="{{ route('customers.show', $customer) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">Detail</a>
-                                <a href="{{ route('customers.edit', $customer) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">Edit</a>
+                                <a href="{{ route('anamnesis.index', ['customer_id' => $customer->getKey()]) }}" class="rounded-lg border px-3 py-1.5 text-xs">Riwayat</a>
+                                @if ($customer->store_id)<a href="{{ route('anamnesis.create', ['customer_id' => $customer->getKey()]) }}" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs text-white">Buat Anamnesis</a>@endif
+                                @if (auth()->user()->canManage()) <a href="{{ route('customers.edit', $customer) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">Edit</a> @endif
+                                @if (auth()->user()->isAdmin()) <form method="POST" action="{{ route('customers.destroy', $customer) }}" onsubmit="return confirm('Hapus customer?')">@csrf @method('DELETE')<button class="text-red-700">Hapus</button></form> @endif
                             </td>
                         </tr>
                     @empty

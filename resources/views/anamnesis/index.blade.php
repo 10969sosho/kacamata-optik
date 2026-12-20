@@ -22,7 +22,7 @@
 </style>
 @endpush
 @section('content')
-    @php($admin = auth()->user()->isAdmin())
+    @php($admin = auth()->user()->canManage())
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <form method="GET" action="{{ route('anamnesis.index') }}" class="flex flex-1 flex-wrap gap-2">
             <input type="search" name="q" value="{{ request()->string('q') }}" placeholder="ID atau nama customer" aria-label="Cari pemeriksaan" class="w-64 rounded-xl border border-slate-200 px-3 py-2 text-sm">
@@ -63,8 +63,8 @@
                         <td class="px-4">
                             <div class="flex gap-3 text-xs font-bold">
                                 <a href="{{ route('anamnesis.show',$exam) }}">Detail</a>
-                                <a href="{{ route('anamnesis.edit',$exam) }}">Edit</a>
-                                @if($admin)
+                                @if(auth()->user()->canManage())<a href="{{ route('anamnesis.edit',$exam) }}">Edit</a>@endif
+                                @if(auth()->user()->isAdmin())
                                     <form method="POST" action="{{ route('anamnesis.destroy',$exam) }}" onsubmit="return confirm('Hapus pemeriksaan ini?')">
                                         @csrf
                                         @method('DELETE')

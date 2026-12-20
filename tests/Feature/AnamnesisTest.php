@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Refractionist;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\CustomerCreator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -29,9 +30,10 @@ class AnamnesisTest extends TestCase
         $this->sales = User::factory()->create(['role' => 'staff', 'status' => 'active', 'store_id' => Store::whereCode('ESY001')->firstOrFail()->id]);
         $this->other = User::factory()->create(['role' => 'staff', 'status' => 'active', 'store_id' => Store::whereCode('ESY002')->firstOrFail()->id]);
         $this->actingAs($this->sales);
+        $customer = app(CustomerCreator::class)->create(['name' => 'Una', 'phone' => '087777777777'], $this->sales);
         $this->data = [
             'store_id' => $this->other->store_id,
-            'new_customer' => ['name' => 'Una', 'phone' => '087777777777'],
+            'customer_id' => $customer->getKey(),
             'product_id' => Product::factory()->create()->id,
             'refractionist_id' => Refractionist::factory()->create(['store_id' => $this->sales->store_id])->id,
             'input_date' => '2026-12-18', 'purpose' => ['New Glasses', 'RX Sunglasses'], 'prev_r_sph' => '-2.50', 'prev_l_add_cyl' => '-0.75', 'final_r_add_axis' => '75', 'final_add_pd' => '62', 'final_l_add' => '1.25', 'price_frame' => '100000',
@@ -44,8 +46,11 @@ class AnamnesisTest extends TestCase
         $this->post('/anamnesis', $this->data)->assertSessionHasNoErrors()->assertRedirect();
         $exam = Anamnesis::sole();
         $this->assertSame('ESY001-AN-261218-001', $exam->code);
-        $this->get(route('anamnesis.edit', $exam))->assertOk()->assertSee('Una');
+        $this->get(route('anamnesis.edit', $exam))->assertForbidden();
         $this->assertEquals(250000, $exam->total_price);
+        $this->get(route('anamnesis.create'))->assertDontSee('Add New')->assertSee('Una');
+        $this->get(route('anamnesis.pdf', [$exam, 'format' => 'customer']))->assertOk()->assertDownload($exam->code.'-customer.pdf');
+        $this->view('anamnesis.sheet', ['anamnesis' => $exam, 'compact' => true])->assertSee('Una')->assertSee('FINAL PRESCRIPTION')->assertDontSee('LENSOMETER')->assertDontSee('AUTOREF')->assertDontSee('PRICE');
         $this->get(route('anamnesis.show', $exam))->assertOk()->assertSeeInOrder(['DISTANCE', '-2.5', 'ADD', '-0.75', 'FINAL PRESCRIPTION', 'DISTANCE', 'ADD', '75', '62']);
         $this->assertDatabaseHas('anamneses', ['id' => $exam->id, 'prev_l_add_cyl' => -0.75, 'final_r_add_axis' => 75, 'final_add_pd' => '62']);
         $this->assertSame($this->data['purpose'], $exam->choices('purpose'));
@@ -56,15 +61,17 @@ class AnamnesisTest extends TestCase
         $this->assertDatabaseHas('anamneses', ['code' => 'ESY001-AN-261218-002', 'customer_id' => $exam->customer_id]);
         $data['input_date'] = '2026-12-19';
         $data['purpose'] = ['New Glasses'];
-        $this->put(route('anamnesis.update', $exam), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $data['store_id'] = $this->sales->store_id;
+        $supervisor = User::factory()->create(['role' => 'supervisor', 'status' => 'active']);
+        $this->actingAs($supervisor)->put(route('anamnesis.update', $exam), $data)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('ESY001-AN-261218-001', $exam->refresh()->code);
         $this->assertSame(['New Glasses'], $exam->choices('purpose'));
         $this->post('/anamnesis', $data)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('anamneses', ['code' => 'ESY001-AN-261219-001']);
         $this->get('/anamnesis?q=Una&date=2026-12-18')->assertOk()->assertSee('ESY001-AN-261218-002')->assertDontSee($exam->code);
-        $this->delete(route('anamnesis.destroy', $exam))->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'status' => 'active']))->delete(route('anamnesis.destroy', $exam))->assertRedirect();
-        $this->assertSoftDeleted($exam);
+        $this->actingAs($this->sales)->delete(route('anamnesis.destroy', $exam))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'status' => 'active']))->delete(route('anamnesis.destroy', $exam))->assertSessionHasErrors('delete');
+        $this->assertNotSoftDeleted($exam);
     }
 
     public function test_print_and_download_fit_one_page_with_large_attachments(): void
@@ -97,7 +104,7 @@ class AnamnesisTest extends TestCase
         $this->get(route('anamnesis.show', $exam))->assertOk()->assertSee('Una');
         $this->get(route('anamnesis.pdf', $exam))->assertOk()->assertHeader('content-type', 'application/pdf');
         $original = $exam->attachments->first();
-        $this->put(route('anamnesis.update', $exam), [
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'status' => 'active']))->put(route('anamnesis.update', $exam), [
             'customer_id' => $exam->customer_id,
             'autoref' => UploadedFile::fake()->image('replacement.png'),
             'remove_attachments' => [$exam->attachments->last()->id],

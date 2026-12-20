@@ -29,7 +29,7 @@ class DashboardController extends Controller
                 'Total Anamnesis' => $exams->count(),
                 'Anamnesis Hari Ini' => $exams->whereDate('input_date', today())->count(),
             ];
-            if ($user->isAdmin()) {
+            if ($user->canManage()) {
                 $counts['Total Refractionist'] = Refractionist::count();
                 $counts['Total Outlet'] = Store::count();
             }

@@ -51,7 +51,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 | Admin & Staff
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:admin,staff'])->group(function () {
+Route::middleware(['auth', 'role:admin,supervisor,staff'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/pos', [PosController::class, 'create'])->name('pos.create');
@@ -64,6 +64,7 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
     Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
     Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+    Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
     Route::get('/transactions/create', [PosController::class, 'create'])->name('transactions.create');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
@@ -78,7 +79,7 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
 | Admin only
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:admin'])->group(function () {
+Route::middleware(['auth', 'role:admin,supervisor'])->group(function () {
     Route::get('/items', [ItemController::class, 'index'])->name('items.index');
     Route::get('/items/accessories/create', [ItemController::class, 'createAccessory'])->name('items.accessories.create');
     Route::post('/items/accessories', [ItemController::class, 'storeAccessory'])->name('items.accessories.store');
@@ -116,4 +117,4 @@ require __DIR__.'/masters.php';
 require __DIR__.'/anamnesis.php';
 
 Route::get('/anamnesis/{anamnesis}/pdf', AnamnesisPdfController::class)
-    ->middleware(['auth', 'role:admin,staff'])->name('anamnesis.pdf');
+    ->middleware(['auth', 'role:admin,supervisor,staff'])->name('anamnesis.pdf');

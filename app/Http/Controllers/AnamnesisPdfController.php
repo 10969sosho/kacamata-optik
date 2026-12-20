@@ -13,10 +13,11 @@ class AnamnesisPdfController extends Controller
     public function __invoke(Request $request, Anamnesis $anamnesis): Response
     {
         $anamnesis->authorizeAccess($request->user());
+        $compact = $request->query('format') === 'customer';
         $anamnesis->load(['customer', 'store', 'user', 'product', 'refractionist', 'attachments']);
         $images = [];
         $disk = Storage::disk('local');
-        $previews = $anamnesis->attachments->where('file_type', 'additional')->take(15)
+        $previews = $compact ? [] : $anamnesis->attachments->where('file_type', 'additional')->take(15)
             ->merge($anamnesis->attachments->where('file_type', 'autoref'));
         foreach ($previews as $attachment) {
             $path = $attachment->file_path;
@@ -39,8 +40,8 @@ class AnamnesisPdfController extends Controller
         }
         foreach ([8, 7, 6, 5, 4, 3] as $fontSize) {
             $pdf = new Dompdf;
-            $pdf->setPaper('A4', 'landscape');
-            $pdf->loadHtml(view('anamnesis.pdf', compact('anamnesis', 'images', 'fontSize'))->render(), 'UTF-8');
+            $pdf->setPaper($compact ? 'A6' : 'A4', 'landscape');
+            $pdf->loadHtml(view('anamnesis.pdf', compact('anamnesis', 'images', 'fontSize', 'compact'))->render(), 'UTF-8');
             $pdf->render();
             if ($pdf->getCanvas()->get_page_count() === 1) {
                 break;
@@ -50,7 +51,7 @@ class AnamnesisPdfController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => $mode.'; filename="'.preg_replace('/[^A-Za-z0-9_-]/', '_', $anamnesis->code).'.pdf"',
+            'Content-Disposition' => $mode.'; filename="'.preg_replace('/[^A-Za-z0-9_-]/', '_', $anamnesis->code).($compact ? '-customer' : '').'.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
     }

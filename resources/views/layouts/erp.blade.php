@@ -49,7 +49,7 @@
 
         <nav class="space-y-6 overflow-y-auto px-3 pb-28 pt-6" style="max-height: calc(100vh - 4rem);">
             @php
-                $isAdmin = auth()->user()?->isAdmin();
+                $isAdmin = auth()->user()?->canManage();
                 $group = fn (string $label) => '<p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">'.$label.'</p>';
                 $item = function (string $route, string $icon, string $label, array $alsoActiveFor = []) {
                     $active = collect([$route, ...$alsoActiveFor])->contains(fn (string $target) =>
@@ -79,7 +79,7 @@
                 @if ($isAdmin)
                     {!! $item('refractionists.index', 'eye', 'Refractionist') !!}
                     {!! $item('outlets.index', 'store', 'Outlet') !!}
-                    {!! $item('sales.index', 'user-round', 'Sales') !!}
+                    {!! $item('sales.index', 'user-round', 'Sales Person') !!}
                 @endif
             @else
                 @if ($isAdmin)
@@ -99,7 +99,7 @@
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold text-slate-900">{{ auth()->user()->name }}</p>
-                    <p class="text-[11px] uppercase tracking-wider text-red-600">{{ $isAdmin ? 'Super Admin' : 'Sales' }}</p>
+                    <p class="text-[11px] uppercase tracking-wider text-red-600">{{ match(auth()->user()->role) { 'admin' => 'Super Admin', 'supervisor' => 'Supervisor Toko', default => 'Sales Person' } }}</p>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

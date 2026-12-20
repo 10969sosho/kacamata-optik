@@ -45,6 +45,9 @@
         <td style="width:19%">PH./WA: &nbsp; {{ $customer->phone }}</td>
         <td>EMAIL: &nbsp; {{ $customer->email }}</td>
     </tr></table>
+    @if ($compact ?? false)
+        @include('anamnesis.prescription',['editing'=>false,'prefix'=>'final','heading'=>'FINAL PRESCRIPTION'])
+    @else
     <table class="section columns"><tr>
         <td class="plain" style="width:26%;padding-right:8px">
             <table><tr><th>AUTOREF PRE-TEST</th></tr><tr><td class="autoref" style="height:315pt;text-align:center">
@@ -123,4 +126,5 @@
             </div>
         @endforeach
     @endisset
+    @endif
 </div>

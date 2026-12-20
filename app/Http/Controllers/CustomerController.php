@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anamnesis;
 use App\Models\Customer;
 use App\Models\Store;
 use App\Services\CustomerCreator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,7 +29,7 @@ class CustomerController extends Controller
                     ->orWhere('member_id', 'like', "%{$request->string('q')}%"),
             ))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->when($request->user()->isAdmin() && $request->boolean('unassigned'), fn (Builder $query) => $query->whereNull('store_id'))
+            ->when($request->user()->canManage() && $request->boolean('unassigned'), fn (Builder $query) => $query->whereNull('store_id'))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -67,6 +69,25 @@ class CustomerController extends Controller
             ->with('success', "Customer {$customer->name} terdaftar dengan Customer ID {$customer->member_id}.");
     }
 
+    public function destroy(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $this->authorizeCustomer($customer);
+        if (Anamnesis::withTrashed()->where('customer_id', $customer->getKey())->exists() || $customer->transactions()->exists()) {
+            return back()->withErrors(['delete' => 'Customer memiliki data terkait dan tidak dapat dihapus.']);
+        }
+        try {
+            $customer->delete();
+        } catch (QueryException $exception) {
+            if (in_array((string) $exception->getCode(), ['23000', '23503', '19'], true)) {
+                return back()->withErrors(['delete' => 'Customer memiliki data terkait dan tidak dapat dihapus.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('customers.index')->with('success', 'Customer dihapus.');
+    }
+
     public function show(Customer $customer): View
     {
         $this->authorizeCustomer($customer);
@@ -78,12 +99,15 @@ class CustomerController extends Controller
             ]);
         }
 
-        return view('customers.show', ['customer' => $customer]);
+        $exams = config('app.legacy_sales') ? collect() : Anamnesis::visibleTo(auth()->user())->where('customer_id', $customer->getKey())->with('refractionist')->orderByDesc('input_date')->orderByDesc('code')->get();
+
+        return view('customers.show', ['customer' => $customer, 'exams' => $exams]);
     }
 
     public function edit(Customer $customer): View
     {
         $this->authorizeCustomer($customer);
+        abort_unless(auth()->user()->canManage(), 403);
 
         return $this->form($customer);
     }
@@ -97,7 +121,7 @@ class CustomerController extends Controller
 
     private function form(Customer $customer): View
     {
-        $stores = auth()->user()->isAdmin() && ! config('app.legacy_sales') ? Store::where('is_active', true)->orderBy('name')->get() : collect();
+        $stores = auth()->user()->canManage() && ! config('app.legacy_sales') ? Store::where('is_active', true)->orderBy('name')->get() : collect();
 
         return view('customers.form', compact('customer', 'stores'));
     }
@@ -105,6 +129,7 @@ class CustomerController extends Controller
     public function update(Request $request, Customer $customer, CustomerCreator $creator): RedirectResponse
     {
         $this->authorizeCustomer($customer);
+        abort_unless($request->user()->canManage(), 403);
         if (config('app.legacy_sales')) {
             $data = $this->validated($request, $customer);
             $data['status'] = $request->input('status', $customer->status);

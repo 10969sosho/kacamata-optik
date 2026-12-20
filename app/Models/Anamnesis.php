@@ -41,7 +41,7 @@ class Anamnesis extends Model
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->canManage()) {
             return $query;
         }
         abort_unless($user->isStaff() && $user->store_id, 403);
@@ -51,7 +51,7 @@ class Anamnesis extends Model
 
     public function authorizeAccess(User $user): void
     {
-        abort_unless($user->isAdmin() || ($user->isStaff() && $user->store_id && (string) $user->store_id === (string) $this->store_id), 403);
+        abort_unless($user->canManage() || ($user->isStaff() && $user->store_id && (string) $user->store_id === (string) $this->store_id), 403);
     }
 
     public function store(): BelongsTo

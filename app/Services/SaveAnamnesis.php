@@ -45,11 +45,7 @@ class SaveAnamnesis
                 if (! $refractionist->is_active && $exam->refractionist_id != $refractionist->getKey()) {
                     throw ValidationException::withMessages(['refractionist_id' => 'Refractionist tidak aktif.']);
                 }
-                if (empty($data['customer_id'])) {
-                    $data['customer_id'] = $this->customers->create([...$data['new_customer'], 'store_id' => $store->getKey()], $user)->getKey();
-                } else {
-                    Customer::where('store_id', $store->getKey())->lockForUpdate()->findOrFail($data['customer_id']);
-                }
+                Customer::where('store_id', $store->getKey())->lockForUpdate()->findOrFail($data['customer_id']);
                 $exam->fill(Arr::except($data, [...array_keys(Anamnesis::OPTIONS), 'store_id', 'new_customer', 'autoref', 'attachments', 'remove_attachments', 'customer_signature', 'clear_signature']));
                 $exam->price_frame = $data['price_frame'] ?? 0;
                 $exam->price_lens = $data['price_lens'] ?? $lens->price;

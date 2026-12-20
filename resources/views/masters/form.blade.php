@@ -16,6 +16,9 @@
           class="grid max-w-4xl gap-5 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-semibold sm:grid-cols-2">
         @csrf
         @if ($record->exists) @method('PUT') @endif
+        @if ($section === 'sales')
+            <p class="col-span-full">ID Sales Person · {{ $record->user_id ?? 'Otomatis saat disimpan' }}</p>
+        @endif
         @if ($errors->any())
             <ul class="col-span-full text-red-700">
                 @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -32,6 +35,9 @@
                        @required(in_array($key,['name','code','price']) || ($section === 'sales' && ($key === 'email' || ($key === 'password' && !$record->exists))))>
             </label>
         @endforeach
+        @if ($section === 'sales')
+            <label>Role<select name="role" class="{{ $input }}"><option value="staff" @selected(old('role',$record->role) === 'staff')>Sales Person</option><option value="supervisor" @selected(old('role',$record->role) === 'supervisor')>Supervisor Toko</option></select></label>
+        @endif
         @if ($section === 'products')
             <label>Kategori
                 <select class="{{ $input }}" name="category" required>

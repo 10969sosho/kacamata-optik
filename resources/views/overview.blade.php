@@ -1,6 +1,6 @@
 @extends('layouts.erp')
 @section('title', 'Dashboard')
-@section('subtitle', auth()->user()->isAdmin() ? 'Semua outlet' : auth()->user()->store->name)
+@section('subtitle', auth()->user()->canManage() ? 'Semua outlet' : auth()->user()->store->name)
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-bold">Ringkasan pemeriksaan</h2>

@@ -33,7 +33,8 @@
 @section('content')
 @php
     $exam = $anamnesis;
-    $storeId = $exam->store_id ?? (auth()->user()->isAdmin() ? old('store_id', $stores->first()?->getKey()) : auth()->user()->store_id);
+    $selectedCustomer = $customers->first(fn ($customer) => (string) $customer->getKey() === (string) request('customer_id'));
+    $storeId = $exam->store_id ?? $selectedCustomer?->store_id ?? (auth()->user()->canManage() ? old('store_id', $stores->first()?->getKey()) : auth()->user()->store_id);
     $customerId = old('customer_id', $exam->customer_id ?? request('customer_id'));
     $labels = ['purpose'=>'Purpose of Visit','glasses_usage'=>'Type of Glasses Currently/Prev. Used','lifestyle'=>'Lifestyle & Usage','health_history'=>'Eye & Health History'];
 @endphp
@@ -45,29 +46,26 @@
         <div class="grid gap-4 sm:grid-cols-2">
             <label>Tanggal pemeriksaan<input required type="date" name="input_date" value="{{ old('input_date', $exam->input_date?->toDateString() ?? today()->toDateString()) }}"></label>
             <label>Outlet
-                <select required id="outlet" name="store_id" @disabled($exam->exists || !auth()->user()->isAdmin())>
+                <select required id="outlet" name="store_id" @disabled($exam->exists || !auth()->user()->canManage())>
                     @foreach ($stores as $store)
                         <option value="{{ $store->getKey() }}" @selected($storeId == $store->getKey())>{{ $store->code }} · {{ $store->name }}</option>
                     @endforeach
                 </select>
             </label>
-            <label class="sm:col-span-2"><input id="new" type="checkbox" @checked(old('new_customer') && !$customerId)>Daftarkan customer baru</label>
+
             <div id="existing" class="space-y-3">
                 <label>Cari customer<input type="search" id="search" placeholder="Nama, ID atau nomor telepon"></label>
-                <label>Customer
-                    <select name="customer_id" id="customer" required>
+                <div id="matches" aria-label="Daftar customer" class="max-h-52 overflow-y-auto rounded-xl border divide-y"></div>
+
+                <div hidden>
+                    <select name="customer_id" id="customer">
                         <option value="">Pilih customer</option>
                         @foreach ($customers as $person)
                             <option value="{{ $person->getKey() }}" data-store="{{ $person->store_id }}" data-birth="{{ $person->birth_date?->toDateString() }}" data-email="{{ $person->email }}" data-phone="{{ $person->phone }}" @selected($customerId == $person->getKey())>{{ $person->member_id }} · {{ $person->name }} · {{ $person->phone }}</option>
                         @endforeach
                     </select>
-                </label>
+                </div>
                 <p id="contact" class="text-slate-600"></p>
-            </div>
-            <div hidden id="registration" class="grid gap-3 sm:grid-cols-2">
-                @foreach (['name'=>['Nama','text'],'phone'=>['Telepon','tel'],'email'=>['Email','email'],'birth_date'=>['Tanggal lahir','date']] as $field=>[$title,$type])
-                    <label>{{ $title }}<input type="{{ $type }}" name="new_customer[{{ $field }}]" value="{{ old('new_customer.'.$field) }}" @required(in_array($field,['name','phone']))></label>
-                @endforeach
             </div>
             <label>Refractionist
                 <select id="refractionist" required name="refractionist_id">
@@ -143,12 +141,12 @@
             @foreach ($exam->attachments as $file)
                 <div class="mb-3 flex flex-wrap gap-4">
                     <a target="_blank" class="underline" href="{{ route('anamnesis.file',[$exam,$file]) }}">{{ $file->file_name }}</a>
-                    <label><input type="checkbox" name="remove_attachments[]" value="{{ $file->getKey() }}">Hapus saat disimpan</label>
+                    @if(auth()->user()->isAdmin()) <label><input type="checkbox" name="remove_attachments[]" value="{{ $file->getKey() }}">Hapus saat disimpan</label> @endif
                 </div>
             @endforeach
         @endif
         <div class="grid gap-4 sm:grid-cols-2">
-            <div><label>Autoref Pre-Test<input type="file" accept="image/jpeg,image/png" name="autoref"></label><div></div></div>
+            <div><label>Autoref Pre-Test<input type="file" accept="image/jpeg,image/png" name="autoref" @disabled($exam->exists && !auth()->user()->isAdmin() && $exam->attachments->contains('file_type', 'autoref'))></label><div></div></div>
             <div><label>Additional Attachments<input multiple type="file" accept="image/jpeg,image/png,application/pdf" name="attachments[]"></label><div></div></div>
         </div>
     </fieldset>
@@ -158,7 +156,7 @@
         <canvas width="900" height="260" class="w-full max-w-xl touch-none rounded-xl border bg-white" aria-label="Tanda tangan pelanggan"></canvas>
         <input type="hidden" name="customer_signature" value="{{ old('customer_signature') }}">
         <input type="hidden" name="clear_signature" value="{{ old('clear_signature',0) }}">
-        <button class="mt-3 text-red-700" id="clear" type="button">Bersihkan tanda tangan</button>
+        <button class="mt-3 text-red-700" id="clear" type="button" @disabled($exam->exists && $exam->customer_signature && !auth()->user()->isAdmin())>Bersihkan tanda tangan</button>
     </fieldset>
     <div class="flex justify-end gap-4">
         <a class="p-3" href="{{ route('anamnesis.index') }}">Batal</a>
@@ -171,12 +169,36 @@
 (() => {
     const form = document.querySelector('#exam'), field = form.elements;
     const select = id => document.getElementById(id);
-    const isNew = select('new'), customer = select('customer');
+    const customer = select('customer');
+    const search = select('search'), matches = select('matches');
+    function renderMatches() {
+        matches.replaceChildren();
+        for (const option of customer.querySelectorAll('option[data-store]:not(:disabled)')) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'block w-full px-3 py-3 text-left hover:bg-slate-50';
+            row.textContent = option.text;
+            row.setAttribute('aria-pressed', String(option.selected));
+            if (option.selected) row.classList.add('bg-red-50','text-red-700');
+            row.onclick = () => {
+                customer.value = option.value;
+                search.value = option.text;
+                refresh();
+            };
+            matches.append(row);
+        }
+        if (!matches.childElementCount) {
+            matches.innerHTML = '<p class="p-3 text-slate-500">Customer tidak ditemukan. Tambahkan customer melalui menu Customer.</p>';
+        }
+        search.setCustomValidity(customer.value ? '' : 'Pilih customer dari daftar.');
+    }
+    search.onkeydown = event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            matches.querySelector('button')?.click();
+        }
+    };
     function refresh() {
-        select('registration').hidden = !isNew.checked;
-        select('existing').hidden = isNew.checked;
-        customer.disabled = isNew.checked;
-        select('registration').querySelectorAll('input').forEach(input => input.disabled = !isNew.checked);
         for (const list of [customer,select('refractionist')]) {
             for (const option of list.querySelectorAll('[data-store]')) {
                 const hide = option.dataset.store !== select('outlet').value ||
@@ -185,12 +207,16 @@
                 option.disabled = option.hidden = hide;
             }
         }
+        renderMatches();
         const info = customer.selectedOptions[0]?.dataset;
         const date = field.input_date.value, birth = info?.birth;
         const age = birth && date ? Number(date.slice(0,4))-Number(birth.slice(0,4))-Number(date.slice(5)<birth.slice(5)) : null;
         select('contact').textContent = [age === null ? '' : age+' tahun',info?.phone,info?.email].filter(Boolean).join(' · ');
     }
-    for (const input of [isNew,customer,select('outlet'),select('search'),field.input_date]) input.oninput = refresh;
+    search.oninput = () => { customer.value = ''; refresh(); };
+    select('outlet').onchange = () => { search.value = ''; customer.value = ''; refresh(); };
+    field.input_date.oninput = refresh;
+    if (customer.value) search.value = customer.selectedOptions[0].text;
     refresh();
     function total() {
         select('total').value = (Number(field.price_frame.value)+Number(field.price_lens.value)).toLocaleString('id-ID',{style:'currency',currency:'IDR'});

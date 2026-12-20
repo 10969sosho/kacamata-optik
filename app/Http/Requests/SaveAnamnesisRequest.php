@@ -16,13 +16,16 @@ class SaveAnamnesisRequest extends FormRequest
     public function authorize(): bool
     {
         $this->route('anamnesis')?->authorizeAccess($this->user());
+        if ($this->route('anamnesis') && ! $this->user()->isAdmin() && ($this->filled('remove_attachments') || $this->boolean('clear_signature') || ($this->hasFile('autoref') && $this->route('anamnesis')->attachments()->where('file_type', 'autoref')->exists()))) {
+            abort(403, 'Penghapusan lampiran dan tanda tangan hanya untuk Super Admin.');
+        }
 
-        return $this->user()->isAdmin() || ($this->user()->isStaff() && $this->user()->store_id);
+        return $this->user()->canManage() || ($this->user()->isStaff() && $this->user()->store_id);
     }
 
     protected function prepareForValidation(): void
     {
-        if ($this->route('anamnesis') || ! $this->user()->isAdmin()) {
+        if ($this->route('anamnesis') || ! $this->user()->canManage()) {
             $this->merge(['store_id' => $this->route('anamnesis')?->store_id ?? $this->user()->store_id]);
         }
     }
@@ -33,8 +36,8 @@ class SaveAnamnesisRequest extends FormRequest
         $store = $this->input('store_id');
         $rules = [
             'store_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('stores', (new Store)->getKeyName())],
-            'customer_id' => ['bail', 'nullable', config('app.business_keys') ? 'string' : 'integer', Rule::exists('customers', (new Customer)->getKeyName())->where('store_id', $store)],
-            'new_customer' => ['required_without:customer_id', 'array:name,phone,email,birth_date'],
+            'customer_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('customers', (new Customer)->getKeyName())->where('store_id', $store)],
+            'new_customer' => ['prohibited'],
             'refractionist_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('refractionists', (new Refractionist)->getKeyName())->where('store_id', $store)],
             'product_id' => ['bail', 'required', config('app.business_keys') ? 'string' : 'integer', Rule::exists('products', (new Product)->getKeyName())->where('category', 'Lens')],
             'input_date' => ['required', 'date_format:Y-m-d'],

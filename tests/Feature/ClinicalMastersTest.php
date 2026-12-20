@@ -31,6 +31,10 @@ class ClinicalMastersTest extends TestCase
             $record = $model::where('name', 'Tester')->firstOrFail();
             $this->get("/$section")->assertOk()->assertSee('Tester');
             $this->get("/$section/$record->id/edit")->assertOk();
+            if ($section === 'sales') {
+                $this->assertSame('ESY-SP-'.now()->format('y').'-001', $record->user_id);
+                $this->get('/sales?q='.$record->user_id)->assertSee('Sales Person')->assertSee($record->user_id);
+            }
             $data['is_active'] = 0;
             unset($data['password']);
             $this->put("/$section/$record->id", $data)->assertSessionHasNoErrors()->assertRedirect("/$section");

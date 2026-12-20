@@ -4,6 +4,17 @@
 @section('subtitle', $customer->name.' · '.$customer->member_id)
 
 @section('content')
+    @if (!config('app.legacy_sales'))
+        <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 class="mb-3 font-bold">Riwayat Anamnesis · {{ $customer->name }}</h2>
+            @forelse ($exams as $exam)
+                <a class="flex flex-wrap justify-between gap-2 border-t py-3 text-sm" href="{{ route('anamnesis.show', $exam) }}"><span class="font-semibold text-red-700">{{ $exam->code }}</span><span>{{ $exam->input_date->format('d/m/Y') }}</span><span>{{ $exam->refractionist?->name }}</span></a>
+            @empty
+                <p class="text-sm text-slate-500">Belum ada anamnesis.</p>
+            @endforelse
+        </section>
+    @endif
+    @if (!config('app.legacy_sales') && $customer->store_id) <a class="inline-block mb-4 rounded-xl bg-red-600 px-4 py-3 text-white" href="{{ route('anamnesis.create', ['customer_id' => $customer->getKey()]) }}">Buat Anamnesis</a> @endif
     <div class="grid gap-6 {{ config('app.legacy_sales') ? 'lg:grid-cols-3' : 'max-w-2xl' }}">
         <!-- Member card + profile -->
         <div class="space-y-6">
@@ -38,7 +49,7 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 class="text-sm font-bold text-slate-900">Profil</h2>
-                    <a href="{{ route('customers.edit', $customer) }}" class="text-xs font-semibold text-red-600 hover:underline">Edit</a>
+                    @if (auth()->user()->canManage()) <a href="{{ route('customers.edit', $customer) }}" class="text-xs font-semibold text-red-600 hover:underline">Edit</a> @endif
                 </div>
                 <dl class="space-y-3 text-sm">
                     @foreach ([

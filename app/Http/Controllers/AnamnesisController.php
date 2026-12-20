@@ -49,6 +49,7 @@ class AnamnesisController extends Controller
 
     public function edit(Request $request, Anamnesis $anamnesis): View
     {
+        abort_unless($request->user()->canManage(), 403);
         $anamnesis->authorizeAccess($request->user());
 
         return $this->form($request->user(), $anamnesis->load('attachments'));
@@ -57,8 +58,8 @@ class AnamnesisController extends Controller
     /** @return array<string,mixed> */
     private function options(User $user, ?Anamnesis $exam = null): array
     {
-        $storeId = $user->isAdmin() ? null : $user->store_id;
-        abort_unless($user->isAdmin() || $storeId, 403);
+        $storeId = $user->canManage() ? null : $user->store_id;
+        abort_unless($user->canManage() || $storeId, 403);
 
         return [
             'customers' => Customer::visibleTo($user)->whereNotNull('store_id')->orderBy('name')->get([(new Customer)->getKeyName(), 'member_id', 'name', 'store_id', 'phone', 'email', 'birth_date']),
@@ -85,6 +86,7 @@ class AnamnesisController extends Controller
 
     public function update(SaveAnamnesisRequest $request, Anamnesis $anamnesis, SaveAnamnesis $service): RedirectResponse
     {
+        abort_unless($request->user()->canManage(), 403);
         $service->save($anamnesis, $request->validated(), $request->user());
 
         return redirect()->route('anamnesis.show', $anamnesis)->with('success', 'Anamnesis diperbarui.');
@@ -108,6 +110,9 @@ class AnamnesisController extends Controller
     public function destroy(Request $request, Anamnesis $anamnesis): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
+        if ($anamnesis->attachments()->exists() || collect(['purpose', 'glasses_usage', 'lifestyle', 'health_history'])->contains(fn (string $group): bool => count($anamnesis->choices($group)) > 0)) {
+            return back()->withErrors(['delete' => 'Anamnesis memiliki data terkait dan tidak dapat dihapus.']);
+        }
         $anamnesis->delete();
 
         return redirect()->route('anamnesis.index')->with('success', 'Anamnesis dihapus.');

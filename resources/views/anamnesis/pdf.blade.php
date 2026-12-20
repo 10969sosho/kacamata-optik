@@ -7,5 +7,12 @@
     .sheet .autoref img {max-height:210pt !important}
     .sheet p {margin:3pt 0}
 @endif
+@if ($compact)
+    @page {margin:12pt}
+    .sheet .identity td {padding:4pt 2pt;font-size:0.88em}
+    .sheet .numbers {margin-top:10pt}
+    .sheet .numbers td,.sheet .numbers th {padding:5pt 1pt;font-size:0.92em}
+    .sheet .numbers tr:nth-child(2) th:first-child {width:16%}
+@endif
 </style>
 </head><body>@include('anamnesis.sheet')</body></html>

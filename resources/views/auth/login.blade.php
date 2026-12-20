@@ -1,11 +1,11 @@
 @extends('layouts.auth')
 
-@section('title', 'Masuk Super Admin & Sales')
+@section('title', 'Masuk Super Admin & Sales Person')
 
 @section('content')
     <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h2 class="text-2xl font-extrabold text-slate-900">Masuk</h2>
-        <p class="mt-1 text-sm text-slate-500">Gunakan email atau nomor telepon Sales atau Super Admin.</p>
+        <p class="mt-1 text-sm text-slate-500">Gunakan email atau nomor telepon Sales Person atau Super Admin.</p>
 
         <form method="POST" action="{{ route('login') }}" class="mt-7 space-y-5">
             @csrf

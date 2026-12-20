@@ -43,7 +43,7 @@ class CustomerCreator
      */
     public function validated(array $data, User $user, ?Customer $customer = null): array
     {
-        if (! $user->isAdmin()) {
+        if (! $user->canManage()) {
             abort_unless($user->isStaff() && $user->store_id, 403);
             $data['store_id'] = $user->store_id;
         }
